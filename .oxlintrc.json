@@ -23,7 +23,18 @@
 		"wc/no-invalid-element-name": "error",
 		"wc/no-self-class": "error",
 		"import/no-unassigned-import": "off",
-		"typescript/unbound-method": "off"
+		"typescript/unbound-method": "off",
+		"no-restricted-imports": [
+			"error",
+			{
+				"patterns": [
+					{
+						"group": ["./*", "../*"],
+						"message": "Use the #src/ alias instead of relative imports."
+					}
+				]
+			}
+		]
 	},
 	"ignorePatterns": ["dist"]
 }

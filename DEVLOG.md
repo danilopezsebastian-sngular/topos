@@ -39,6 +39,7 @@ A chronological record of how this project was built: what was done in each phas
 | Player saved in `localStorage`                          | Survives reloads and closing the tab                                                      | 3     |
 | `Type` suffix on type aliases                           | Types and values are easy to tell apart at a glance                                       | 3     |
 | Views tested with a fake context provider               | No router or `lam-app` needed to test a view                                              | 3     |
+| `#src/` imports enforced by lint                        | Consistency without relying on memory; VS Code auto-imports use the alias too             | 3     |
 
 ## Phase 0: Project setup
 
