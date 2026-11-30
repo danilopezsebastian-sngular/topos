@@ -38,6 +38,12 @@ pnpm dev       # dev server at http://localhost:5173/topos/
 
 Every push and pull request runs lint, format check, tests and build on GitHub Actions. Merges to `main` are deployed to GitHub Pages automatically.
 
+## About the use of AI in this project
+
+This project was built with the help of AI assistants, but I would like to leave a little disclaimer:
+
+This is first and foremost a learning project, so having an agent write the app for me would defeat the purpose. **All of the application code and tests are my own work.** I used AI as a tutor and assistant: to plan the learning path in phases, point me to documentation, discuss design decisions, review my pull requests, and help with setup and chore files (tooling config, CI).
+
 ## License
 
 [MIT](LICENSE)
