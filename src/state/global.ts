@@ -9,5 +9,5 @@ export type GlobalStateType = {
 	playerName?: string;
 	navigate: AppRouter["navigate"];
 	setPlayerName: (name: string) => void;
-	logout: () => void;
+	logout: () => Promise<void>;
 };

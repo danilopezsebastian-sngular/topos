@@ -15,7 +15,7 @@ export class LamGame extends LitElement {
 	globalState?: GlobalStateType;
 
 	private async handleSwitchPlayer() {
-		this.globalState?.logout();
+		await this.globalState?.logout();
 	}
 
 	render() {
