@@ -1,3 +1,5 @@
+import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
+import { consume } from "@lit/context";
 import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 
@@ -9,8 +11,17 @@ export class LamGame extends LitElement {
 		}
 	`;
 
+	@consume({ context: globalStateContext, subscribe: true })
+	globalState?: GlobalStateType;
+
+	private async handleSwitchPlayer() {
+		this.globalState?.logout();
+	}
+
 	render() {
-		return html`<h1>Game</h1>`;
+		return html`<h1>Game</h1>
+			<p>Player: ${this.globalState?.playerName}</p>
+			<button @click=${this.handleSwitchPlayer}>Switch Player</button>`;
 	}
 }
 
