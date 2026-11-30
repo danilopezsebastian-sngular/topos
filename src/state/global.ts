@@ -1,3 +1,4 @@
+import type { AppRouter } from "#src/app/app-router.ts";
 import { createContext } from "@lit/context";
 
 export const globalStateContext = createContext<GlobalStateType>(
@@ -5,7 +6,8 @@ export const globalStateContext = createContext<GlobalStateType>(
 );
 
 export type GlobalStateType = {
-	playerName: string;
-	navigate: (path: string, options?: { replace: boolean }) => Promise<void>;
+	playerName?: string;
+	navigate: AppRouter["navigate"];
 	setPlayerName: (name: string) => void;
+	logout: () => void;
 };

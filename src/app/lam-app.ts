@@ -2,46 +2,32 @@ import { LitElement, html } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { provide } from "@lit/context";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
-import "#src/views/lam-home.ts";
-import "#src/views/lam-game.ts";
-import { Router } from "@lit-labs/router/router.js";
+import { AppRouter } from "#src/app/app-router.ts";
+import { ROUTES } from "./routes";
+
+const LOCAL_STORAGE_PLAYER_NAME_KEY = "playerName";
 
 @customElement("lam-app")
 export class LamApp extends LitElement {
-	private router = new Router(this, [
-		{
-			path: `${import.meta.env.BASE_URL}`,
-			render: () => html`<lam-home></lam-home>`,
-		},
-		{
-			path: `${import.meta.env.BASE_URL}game`,
-			render: () => html`<lam-game></lam-game>`,
-		},
-		{
-			path: "/*",
-			enter: async () => {
-				await this.globalState.navigate(`${import.meta.env.BASE_URL}`, {
-					replace: true,
-				});
-				return false;
-			},
-		},
-	]);
+	private router = new AppRouter(
+		this,
+		() => this.globalState?.playerName !== undefined,
+	);
 
 	@provide({ context: globalStateContext })
 	@state()
 	globalState: GlobalStateType = {
-		playerName: "",
-		navigate: async (path: string, options?: { replace: boolean }) => {
-			if (options?.replace) {
-				history.replaceState(null, "", path);
-			} else {
-				history.pushState(null, "", path);
-			}
-			await this.router.goto(path);
-		},
+		playerName:
+			localStorage.getItem(LOCAL_STORAGE_PLAYER_NAME_KEY) ?? undefined,
+		navigate: this.router.navigate,
 		setPlayerName: (name: string) => {
 			this.globalState = { ...this.globalState, playerName: name };
+			localStorage.setItem(LOCAL_STORAGE_PLAYER_NAME_KEY, name);
+		},
+		logout: async () => {
+			this.globalState = { ...this.globalState, playerName: undefined };
+			localStorage.removeItem(LOCAL_STORAGE_PLAYER_NAME_KEY);
+			await this.router.navigate(ROUTES.home, { replace: true });
 		},
 	};
 
