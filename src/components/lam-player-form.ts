@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-export type LamPlayerFormSubmitEvent = CustomEvent<{ playerName: string }>;
+export type LamPlayerFormSubmitEventType = CustomEvent<{ playerName: string }>;
 
 @customElement("lam-player-form")
 export class LamPlayerForm extends LitElement {
@@ -37,7 +37,10 @@ export class LamPlayerForm extends LitElement {
 	maxLength = 10;
 
 	private handleInputChange(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
+		if (!(event.currentTarget instanceof HTMLInputElement)) {
+			return;
+		}
+		const input = event.currentTarget;
 		this.trimmedName = input.value.trim();
 	}
 
@@ -93,6 +96,6 @@ declare global {
 		"lam-player-form": LamPlayerForm;
 	}
 	interface HTMLElementEventMap {
-		"lam-player-form-submit": LamPlayerFormSubmitEvent;
+		"lam-player-form-submit": LamPlayerFormSubmitEventType;
 	}
 }

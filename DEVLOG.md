@@ -7,6 +7,7 @@ A chronological record of how this project was built: what was done in each phas
 - [Phase 0: Project setup](#phase-0-project-setup)
 - [Phase 1: Lit basics](#phase-1-lit-basics)
 - [Phase 2: Tooling and deploy](#phase-2-tooling-and-deploy)
+- [Phase 3: Routing and player state](#phase-3-routing-and-player-state)
 
 ## Key decisions
 
@@ -32,6 +33,13 @@ A chronological record of how this project was built: what was done in each phas
 | Tests next to their component (`*.test.ts`)             | Easy to find, and they move together with the component                                   | 2     |
 | One CI workflow; deploy job only on `main`              | Nothing goes live unless lint, tests and build pass                                       | 2     |
 | `404.html` copied in CI, `base: '/topos/'` everywhere   | The fallback is a GitHub Pages concern; dev and prod share the same URLs                  | 2     |
+| `@lit-labs/router`, wrapped in an `AppRouter` class     | Lit's own router; the wrapper keeps its labs API in a single file                         | 3     |
+| Routes as a typed `as const` map                        | `navigate("gmae")` doesn't compile, and the base path lives in one place                  | 3     |
+| One `@lit/context` with data and actions                | Like a React context with `value={{ state, actions }}`, provided by `lam-app`             | 3     |
+| Player saved in `localStorage`                          | Survives reloads and closing the tab                                                      | 3     |
+| `Type` suffix on type aliases                           | Types and values are easy to tell apart at a glance                                       | 3     |
+| Views tested with a fake context provider               | No router or `lam-app` needed to test a view                                              | 3     |
+| `#src/` imports enforced by lint                        | Consistency without relying on memory; VS Code auto-imports use the alias too             | 3     |
 
 ## Phase 0: Project setup
 
@@ -84,3 +92,19 @@ Not the most exciting phase, but from now on every change gets checked and deplo
 **CI/CD** is a single GitHub Actions workflow. Every push and PR runs lint, format check, tests and build, and on `main` a second job deploys `dist/` to GitHub Pages, so nothing goes live unless everything passes. The `404.html` copy happens in the workflow because it's a GitHub Pages thing, not part of the build. Vite's `base` is `/topos/` everywhere, so the dev server runs at `localhost:5173/topos/` with the same URLs as production.
 
 **What I learned:** a new major version of a core tool can quietly break the tools around it, and checking peer dependencies before installing would have saved me some time. Also, testing web components in a real browser is less painful than I expected.
+
+## Phase 3: Routing and player state
+
+_2026-11-30 · [PR #3](https://github.com/danilopezsebastian-sngular/topos/pull/3) · [snapshot](https://github.com/danilopezsebastian-sngular/topos/tree/phase-3)_
+
+The app has two real pages now: home at `/topos/` and the game at `/topos/game`. Anything else bounces back to home.
+
+Routing uses `@lit-labs/router`. Its `Router` is a Reactive Controller (Lit's take on custom hooks) that handles link clicks and the back button, but `goto()` doesn't touch the URL. That one surprised me. So I wrapped it in a small `AppRouter` class with a `navigate()` that adds the base path, calls `pushState` or `replaceState` and then `goto()`. Routes live in a typed `as const` map, so a typo in a route name is a compile error. Redirects use `replaceState`, otherwise the back button sends you right back into the redirect. There's also a guard: no player, no game.
+
+The player is shared through `@lit/context`. `lam-app` provides one object with the data (`playerName`) and the actions (`setPlayerName`, `navigate`, `logout`), and the views consume it. Pretty much a React context, except it travels through DOM events, so the consumer has to sit inside the provider in the tree. The name is saved in `localStorage`, so reloading `/topos/game` keeps you in the game.
+
+Two `this` bugs on the way. Passing a method around loses its `this`, so `navigate` is an arrow function field. And "switch player" first set the name to `""`, which sneaked past a guard checking for `undefined`. Now there's a proper `logout` that clears the name, and a test that would have caught it. The `unbound-method` lint rule I turned off in phase 2 would have flagged the first bug, so it's not useless after all, just noisy with Lit.
+
+On the testing side, `lam-app` is tested end to end: redirects, the guard, the back button and persistence. The views get a fake context provider with mocked actions, so they're tested without the router. Since tests run in a real page, URL and `localStorage` get reset between them.
+
+**What I learned:** Lit gives you the building blocks (controllers, context) more than ready-made solutions, so some glue is on you. And the `this` binding issues from React class components are back.

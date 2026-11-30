@@ -19,6 +19,8 @@
 		"format:check": "prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude"
 	},
 	"dependencies": {
+		"@lit-labs/router": "^0.1.4",
+		"@lit/context": "^1.1.6",
 		"lit": "^3.3.3"
 	},
 	"devDependencies": {

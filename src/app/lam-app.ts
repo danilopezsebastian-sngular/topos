@@ -1,22 +1,40 @@
 import { LitElement, html } from "lit";
-import { customElement } from "lit/decorators.js";
-import type { LamPlayerFormSubmitEvent } from "#src/components/lam-player-form.ts";
-import "#src/components/lam-player-form.ts";
+import { customElement, state } from "lit/decorators.js";
+import { provide } from "@lit/context";
+import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
+import { AppRouter } from "#src/app/app-router.ts";
+import { ROUTES } from "#src/app/routes.ts";
+
+const LOCAL_STORAGE_PLAYER_NAME_KEY = "playerName";
 
 @customElement("lam-app")
 export class LamApp extends LitElement {
-	private handleStartGame(event: LamPlayerFormSubmitEvent) {
-		const { playerName } = event.detail;
-		alert(`Starting game for player: ${playerName}`);
-	}
+	private router = new AppRouter(
+		this,
+		() => this.globalState?.playerName !== undefined,
+	);
+
+	@provide({ context: globalStateContext })
+	@state()
+	globalState: GlobalStateType = {
+		playerName:
+			localStorage.getItem(LOCAL_STORAGE_PLAYER_NAME_KEY) ?? undefined,
+		navigate: this.router.navigate,
+		setPlayerName: (name: string) => {
+			this.globalState = { ...this.globalState, playerName: name };
+			localStorage.setItem(LOCAL_STORAGE_PLAYER_NAME_KEY, name);
+		},
+		logout: async () => {
+			this.globalState = { ...this.globalState, playerName: undefined };
+			localStorage.removeItem(LOCAL_STORAGE_PLAYER_NAME_KEY);
+			await this.router.navigate(ROUTES.home, { replace: true });
+		},
+	};
+
 	render() {
-		return html`
-			<lam-player-form
-				@lam-player-form-submit=${this.handleStartGame}
-				min-length="3"
-				max-length="10"
-			></lam-player-form>
-		`;
+		return html`<header></header>
+			<main>${this.router.outlet()}</main>
+			<footer></footer>`;
 	}
 }
 
