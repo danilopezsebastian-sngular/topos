@@ -3,7 +3,7 @@ import { customElement, state } from "lit/decorators.js";
 import { provide } from "@lit/context";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
 import { AppRouter } from "#src/app/app-router.ts";
-import { ROUTES } from "./routes";
+import { ROUTES } from "#src/app/routes.ts";
 
 const LOCAL_STORAGE_PLAYER_NAME_KEY = "playerName";
 
