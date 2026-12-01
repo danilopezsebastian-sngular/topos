@@ -1,8 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-export type LamPlayerFormSubmitEventType = CustomEvent<{ playerName: string }>;
-
 @customElement("lam-player-form")
 export class LamPlayerForm extends LitElement {
 	static styles = css`
@@ -90,6 +88,8 @@ export class LamPlayerForm extends LitElement {
 		`;
 	}
 }
+
+export type LamPlayerFormSubmitEventType = CustomEvent<{ playerName: string }>;
 
 declare global {
 	interface HTMLElementTagNameMap {

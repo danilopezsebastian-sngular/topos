@@ -3,8 +3,8 @@ import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
 import { ROUTES } from "#src/app/routes.ts";
-import "#src/components/lam-player-form.ts";
-import type { LamPlayerFormSubmitEventType } from "#src/components/lam-player-form.ts";
+import "#src/components/lam-player-form/lam-player-form.ts";
+import type { LamPlayerFormSubmitEventType } from "#src/components/lam-player-form/lam-player-form.ts";
 
 @customElement("lam-home")
 export class LamHome extends LitElement {
