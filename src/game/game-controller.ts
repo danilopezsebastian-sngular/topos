@@ -1,21 +1,27 @@
 import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
+import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
 import { STATUS, type StatusType } from "#src/game/status.ts";
 import { type ReactiveController, type ReactiveControllerHost } from "lit";
 
 export const TICK_MS = 50;
-// DEBUG: the game is too fast, so we slow it down to 100ms per tick
+// DEBUG: the game is too fast, so we slow it down to 1000ms per tick
 // const TICK_MS = 1000;
+
+type CellIndex = number;
+type UntilTick = number;
 
 export class GameController implements ReactiveController {
 	#host: ReactiveControllerHost;
 	#difficulty: DifficultyType = DIFFICULTY.easy;
 	#state: StatusType = STATUS.idle;
 	#tickTimer: ReturnType<typeof setInterval> | null = null;
-	#moles: Map<number, number> = new Map();
+	#moles: Map<CellIndex, UntilTick> = new Map();
 	#boardSize: number = 3;
 	#tickCounter: number = 0;
 	#nextMoleAt: number = 0;
 	#hitRecoveryUntil: number = 0;
+	#lastHit: HitType | null = null;
+	#hitCount: number = 0;
 
 	constructor(host: ReactiveControllerHost) {
 		this.#host = host;
@@ -38,12 +44,16 @@ export class GameController implements ReactiveController {
 		return this.#moles;
 	}
 
+	get lastHit(): HitType | null {
+		return this.#lastHit;
+	}
+
 	get moleLifetimeTicks() {
 		return this.#difficulty.intervalMs / TICK_MS;
 	}
 
 	get hitRecoveryTicks() {
-		return this.moleLifetimeTicks / 2;
+		return Math.ceil(this.moleLifetimeTicks / 2);
 	}
 
 	get missRecoveryTicks() {
@@ -64,6 +74,7 @@ export class GameController implements ReactiveController {
 		this.#tickCounter = 0;
 		this.#nextMoleAt = 0;
 		this.#hitRecoveryUntil = 0;
+		this.#lastHit = null;
 		this.#moles = new Map();
 		this.#state = STATUS.running;
 
@@ -95,6 +106,7 @@ export class GameController implements ReactiveController {
 		this.#clearTickTimer();
 		this.#state = STATUS.idle;
 		this.#moles = new Map();
+		this.#lastHit = null;
 		this.#host.requestUpdate();
 	}
 
@@ -106,14 +118,24 @@ export class GameController implements ReactiveController {
 			return;
 		}
 
-		// the hits must have cooldown, wether they are successful or not, to avoid spamming the hit button
-		if (this.#moles.has(index)) {
+		const isHit = this.#moles.has(index);
+		if (isHit) {
 			this.#moles = new Map(this.#moles);
 			this.#moles.delete(index);
-			this.#hitRecoveryUntil = this.#tickCounter + this.hitRecoveryTicks;
-		} else {
-			this.#hitRecoveryUntil = this.#tickCounter + this.missRecoveryTicks;
 		}
+
+		// the hits must have cooldown, whether they are successful or not, to avoid spamming the hit button
+		const recoveryTicks = isHit
+			? this.hitRecoveryTicks
+			: this.missRecoveryTicks;
+		this.#hitRecoveryUntil = this.#tickCounter + recoveryTicks;
+		this.#lastHit = {
+			id: ++this.#hitCount,
+			index,
+			result: isHit ? HIT_RESULT.hit : HIT_RESULT.miss,
+			cooldownMs: recoveryTicks * TICK_MS,
+		};
+
 		this.#host.requestUpdate();
 	}
 
@@ -134,10 +156,19 @@ export class GameController implements ReactiveController {
 		// first create new moles, then remove the ones that have escaped, so that a new mole can't be created at the same index as an escaped one in the same tick
 		const molesCreated = this.#createMole();
 		const molesEscaped = this.#escapeMoles();
+		const hitRecovered = this.#clearRecoveredHit();
 
-		if (molesCreated || molesEscaped) {
+		if (molesCreated || molesEscaped || hitRecovered) {
 			this.#host.requestUpdate();
 		}
+	}
+
+	#clearRecoveredHit() {
+		if (!this.#lastHit || this.#tickCounter < this.#hitRecoveryUntil) {
+			return false;
+		}
+		this.#lastHit = null;
+		return true;
 	}
 
 	#escapeMoles() {

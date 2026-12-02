@@ -2,6 +2,7 @@ import type { ReactiveControllerHost } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIFFICULTY } from "#src/game/difficulty.ts";
 import { GameController, TICK_MS } from "#src/game/game-controller.ts";
+import { HIT_RESULT } from "#src/game/hit.ts";
 import { STATUS } from "#src/game/status.ts";
 
 const createHost = () =>
@@ -213,6 +214,55 @@ describe("GameController", () => {
 			game.hit(4);
 
 			expect(game.moles.size).toBe(0);
+		});
+
+		it("reports a hit with the hit cooldown", () => {
+			game.hit(0);
+
+			expect(game.lastHit).toEqual({
+				id: 1,
+				index: 0,
+				result: HIT_RESULT.hit,
+				cooldownMs: game.hitRecoveryTicks * TICK_MS,
+			});
+		});
+
+		it("reports a miss with the miss cooldown", () => {
+			game.hit(1);
+
+			expect(game.lastHit).toEqual({
+				id: 1,
+				index: 1,
+				result: HIT_RESULT.miss,
+				cooldownMs: game.missRecoveryTicks * TICK_MS,
+			});
+		});
+
+		it("does not report hits ignored by the cooldown", () => {
+			game.hit(1);
+			game.hit(0);
+
+			expect(game.lastHit?.id).toBe(1);
+			expect(game.lastHit?.index).toBe(1);
+		});
+
+		it("forgets the last hit exactly when the cooldown ends", () => {
+			game.hit(0);
+
+			advanceTicks(game.hitRecoveryTicks - 1);
+			expect(game.lastHit).not.toBeNull();
+
+			host.requestUpdate.mockClear();
+			advanceTicks();
+			expect(game.lastHit).toBeNull();
+			expect(host.requestUpdate).toHaveBeenCalled();
+		});
+
+		it("forgets the last hit when the game stops", () => {
+			game.hit(0);
+			game.stopGame();
+
+			expect(game.lastHit).toBeNull();
 		});
 
 		it("keeps the cooldown frozen while paused", () => {

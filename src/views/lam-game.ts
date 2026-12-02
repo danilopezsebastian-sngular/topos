@@ -62,6 +62,8 @@ export class LamGame extends LitElement {
 			<lam-game-board
 				size=${this.game.boardSize}
 				.moles=${this.game.moles}
+				.lastHit=${this.game.lastHit}
+				?paused=${this.game.state === STATUS.paused}
 				@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
 			></lam-game-board> `;
 	}
