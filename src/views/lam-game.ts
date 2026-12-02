@@ -1,11 +1,14 @@
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
 import { consume } from "@lit/context";
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html } from "lit";
 import { customElement } from "lit/decorators.js";
-import "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
 import type { LamDifficultyChangeEventType } from "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
 import { GameController } from "#src/game/game-controller.ts";
 import { STATUS } from "#src/game/status.ts";
+import "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
+import "#src/components/lam-game-board/lam-game-board.ts";
+import type { LamGameBoardHitEventType } from "#src/components/lam-game-board/lam-game-board.ts";
+import { choose } from "lit/directives/choose.js";
 
 @customElement("lam-game")
 export class LamGame extends LitElement {
@@ -25,21 +28,25 @@ export class LamGame extends LitElement {
 	private game = new GameController(this);
 
 	renderControls() {
-		switch (this.game.state) {
-			case STATUS.idle:
-				return html`<button @click=${() => this.game.startGame()}>
-					START!
-				</button>`;
-			case STATUS.running:
-				return html`<button @click=${() => this.game.pauseGame()}>PAUSE</button>
-					<button @click=${() => this.game.stopGame()}>STOP</button>`;
-			case STATUS.paused:
-				return html`<button @click=${() => this.game.startGame()}>
-						RESUME
-					</button>
-					<button @click=${() => this.game.stopGame()}>STOP</button>`;
-		}
-		return nothing;
+		return html`${choose(this.game.state, [
+			[
+				STATUS.idle,
+				() =>
+					html`<button @click=${() => this.game.startGame()}>START!</button>`,
+			],
+			[
+				STATUS.running,
+				() =>
+					html`<button @click=${() => this.game.pauseGame()}>PAUSE</button>
+						<button @click=${() => this.game.stopGame()}>STOP</button>`,
+			],
+			[
+				STATUS.paused,
+				() =>
+					html`<button @click=${() => this.game.resumeGame()}>RESUME</button>
+						<button @click=${() => this.game.stopGame()}>STOP</button>`,
+			],
+		])}`;
 	}
 
 	render() {
@@ -51,7 +58,12 @@ export class LamGame extends LitElement {
 				?disabled=${this.game.state !== STATUS.idle}
 			></lam-difficulty-selector>
 			<button @click=${this.handleSwitchPlayer}>Switch Player</button>
-			${this.renderControls()} `;
+			${this.renderControls()}
+			<lam-game-board
+				size=${this.game.boardSize}
+				.moles=${this.game.moles}
+				@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
+			></lam-game-board> `;
 	}
 }
 
