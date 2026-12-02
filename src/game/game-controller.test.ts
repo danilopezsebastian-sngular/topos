@@ -13,26 +13,28 @@ const createHost = () =>
 		updateComplete: Promise.resolve(true),
 	}) satisfies ReactiveControllerHost;
 
-// On the default 3x3 board, Math.random() = 0 picks cell 0 and 0.5 picks cell 4.
-const FIRST_CELL_ROLL = 0;
-const CENTER_CELL_ROLL = 0.5;
+// The controller picks a mole's cell from the list of free cells, so a
+// random value of 0 always picks the first free one and 0.99 the last one.
+const FIRST_FREE_CELL = 0;
+const LAST_FREE_CELL = 0.99;
 
 const advanceTicks = (ticks = 1) => vi.advanceTimersByTime(TICK_MS * ticks);
 
 describe("GameController", () => {
 	let host: ReturnType<typeof createHost>;
 	let game: GameController;
+	let random: ReturnType<typeof vi.fn<() => number>>;
 
 	const moleCells = () => [...game.moles.keys()];
 
 	beforeEach(() => {
 		vi.useFakeTimers();
 		host = createHost();
-		game = new GameController(host);
+		random = vi.fn(() => FIRST_FREE_CELL);
+		game = new GameController(host, random);
 	});
 
 	afterEach(() => {
-		vi.restoreAllMocks();
 		vi.useRealTimers();
 	});
 
@@ -126,7 +128,6 @@ describe("GameController", () => {
 
 	describe("moles", () => {
 		it("shows a mole on the first tick", () => {
-			vi.spyOn(Math, "random").mockReturnValue(FIRST_CELL_ROLL);
 			game.startGame();
 
 			advanceTicks();
@@ -134,8 +135,16 @@ describe("GameController", () => {
 			expect(moleCells()).toEqual([0]);
 		});
 
+		it("uses the random function to pick among the free cells", () => {
+			random.mockReturnValue(LAST_FREE_CELL);
+			game.startGame();
+
+			advanceTicks();
+
+			expect(moleCells()).toEqual([8]);
+		});
+
 		it("does not move the moles while paused", () => {
-			vi.spyOn(Math, "random").mockReturnValue(FIRST_CELL_ROLL);
 			game.startGame();
 			advanceTicks();
 			game.pauseGame();
@@ -146,9 +155,6 @@ describe("GameController", () => {
 		});
 
 		it("replaces the mole when its lifetime is over", () => {
-			vi.spyOn(Math, "random")
-				.mockReturnValueOnce(FIRST_CELL_ROLL)
-				.mockReturnValue(CENTER_CELL_ROLL);
 			game.startGame();
 			advanceTicks();
 
@@ -156,29 +162,24 @@ describe("GameController", () => {
 			expect(moleCells()).toEqual([0]);
 
 			advanceTicks();
-			expect(moleCells()).toEqual([4]);
+			expect(moleCells()).toEqual([1]);
 		});
 
-		it("never shows the next mole in the cell the previous one leaves", () => {
-			vi.spyOn(Math, "random")
-				.mockReturnValueOnce(FIRST_CELL_ROLL)
-				// the next roll lands on the leaving mole's cell and must be rerolled
-				.mockReturnValueOnce(FIRST_CELL_ROLL)
-				.mockReturnValue(CENTER_CELL_ROLL);
+		it("never shows the next mole where the previous one was hit", () => {
 			game.startGame();
 			advanceTicks();
+			game.hit(0);
 
+			// by the time the next mole comes out, the hit cooldown is long over
 			advanceTicks(game.moleLifetimeTicks);
 
-			expect(moleCells()).toEqual([4]);
+			expect(game.lastHit).toBeNull();
+			expect(moleCells()).toEqual([1]);
 		});
 	});
 
 	describe("hits", () => {
 		beforeEach(() => {
-			vi.spyOn(Math, "random")
-				.mockReturnValueOnce(FIRST_CELL_ROLL)
-				.mockReturnValue(CENTER_CELL_ROLL);
 			game.startGame();
 			advanceTicks();
 			host.requestUpdate.mockClear();
@@ -211,8 +212,10 @@ describe("GameController", () => {
 			game.hit(1);
 
 			advanceTicks(game.missRecoveryTicks);
-			game.hit(4);
+			const [nextMole] = moleCells();
+			game.hit(nextMole);
 
+			expect(game.lastHit?.result).toBe(HIT_RESULT.hit);
 			expect(game.moles.size).toBe(0);
 		});
 

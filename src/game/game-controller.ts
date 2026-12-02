@@ -9,6 +9,8 @@ export const TICK_MS = 50;
 
 type CellIndex = number;
 type UntilTick = number;
+/** Returns a number in [0, 1), like Math.random. */
+type RandomFn = () => number;
 
 export class GameController implements ReactiveController {
 	#host: ReactiveControllerHost;
@@ -22,9 +24,13 @@ export class GameController implements ReactiveController {
 	#hitRecoveryUntil: number = 0;
 	#lastHit: HitType | null = null;
 	#hitCount: number = 0;
+	#lastMoleIndex: CellIndex | null = null;
+	#random: RandomFn;
 
-	constructor(host: ReactiveControllerHost) {
+	/** `random` can be replaced in tests to decide where each mole appears. */
+	constructor(host: ReactiveControllerHost, random: RandomFn = Math.random) {
 		this.#host = host;
+		this.#random = random;
 		host.addController(this);
 	}
 
@@ -75,6 +81,7 @@ export class GameController implements ReactiveController {
 		this.#nextMoleAt = 0;
 		this.#hitRecoveryUntil = 0;
 		this.#lastHit = null;
+		this.#lastMoleIndex = null;
 		this.#moles = new Map();
 		this.#state = STATUS.running;
 
@@ -153,7 +160,6 @@ export class GameController implements ReactiveController {
 	#tick() {
 		this.#tickCounter++;
 
-		// first create new moles, then remove the ones that have escaped, so that a new mole can't be created at the same index as an escaped one in the same tick
 		const molesCreated = this.#createMole();
 		const molesEscaped = this.#escapeMoles();
 		const hitRecovered = this.#clearRecoveredHit();
@@ -192,15 +198,24 @@ export class GameController implements ReactiveController {
 		this.#nextMoleAt =
 			this.#tickCounter + this.#difficulty.intervalMs / TICK_MS;
 
-		if (this.#moles.size >= this.#boardSize * this.#boardSize) {
+		// A new mole never appears where the previous one was (hit or escaped),
+		// nor under the effects of the last hit.
+		const freeCells: CellIndex[] = [];
+		for (let i = 0; i < this.#boardSize * this.#boardSize; i++) {
+			if (
+				i !== this.#lastMoleIndex &&
+				i !== this.#lastHit?.index &&
+				!this.#moles.has(i)
+			) {
+				freeCells.push(i);
+			}
+		}
+		if (freeCells.length === 0) {
 			return false;
 		}
-		let randomIndex: number;
-		do {
-			randomIndex = Math.floor(
-				Math.random() * this.#boardSize * this.#boardSize,
-			);
-		} while (this.#moles.has(randomIndex));
+		const randomIndex =
+			freeCells[Math.floor(this.#random() * freeCells.length)];
+		this.#lastMoleIndex = randomIndex;
 
 		this.#moles = new Map(this.#moles);
 		this.#moles.set(
