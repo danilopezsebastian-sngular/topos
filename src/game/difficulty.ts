@@ -1,4 +1,9 @@
 export const DIFFICULTY = {
+	debug: {
+		label: "Debug",
+		intervalMs: 5000,
+		points: 10,
+	},
 	easy: {
 		label: "Easy",
 		intervalMs: 1000,

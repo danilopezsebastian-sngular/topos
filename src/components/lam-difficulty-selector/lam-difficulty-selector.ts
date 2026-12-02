@@ -1,5 +1,5 @@
 import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
-import { LitElement, css, html } from "lit";
+import { LitElement, css, html, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 @customElement("lam-difficulty-selector")
@@ -29,17 +29,18 @@ export class LamDifficultySelector extends LitElement {
 		return html`
 			<fieldset ?disabled=${this.disabled}>
 				<legend>Difficulty</legend>
-				${Object.values(DIFFICULTY).map(
-					(difficulty) =>
-						html`<label>
-							<input
-								@change=${() => this.handleDifficultyChange(difficulty)}
-								type="radio"
-								name="difficulty"
-								?checked=${this.difficulty === difficulty}
-							/>
-							${difficulty.label}
-						</label>`,
+				${Object.values(DIFFICULTY).map((difficulty) =>
+					difficulty === DIFFICULTY.debug && !import.meta.env.DEV
+						? nothing
+						: html`<label>
+								<input
+									@change=${() => this.handleDifficultyChange(difficulty)}
+									type="radio"
+									name="difficulty"
+									?checked=${this.difficulty === difficulty}
+								/>
+								${difficulty.label}
+							</label>`,
 				)}
 			</fieldset>
 		`;
