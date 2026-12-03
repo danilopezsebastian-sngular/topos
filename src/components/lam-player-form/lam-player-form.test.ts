@@ -1,8 +1,10 @@
 import { html } from "lit";
+
 import { describe, expect, it, vi } from "vitest";
-import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-lit";
-import "#src/components/lam-player-form.ts";
+import { userEvent } from "vitest/browser";
+
+import "#src/components/lam-player-form/lam-player-form.ts";
 
 const renderForm = () =>
 	render(

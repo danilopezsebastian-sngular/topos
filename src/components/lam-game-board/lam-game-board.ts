@@ -1,0 +1,312 @@
+import { css, html, LitElement, nothing, unsafeCSS } from "lit";
+import { customElement, property } from "lit/decorators.js";
+import { classMap } from "lit/directives/class-map.js";
+import { keyed } from "lit/directives/keyed.js";
+import { styleMap } from "lit/directives/style-map.js";
+
+import moleHit from "#src/assets/sprites/frames/mole_6_hit.png";
+import moleHitDown from "#src/assets/sprites/frames/mole_7_hit_down.png";
+import hammerStrike from "#src/assets/sprites/hammer_strike.png";
+import missSheet from "#src/assets/sprites/miss_spritesheet_5x512.png";
+import moleFull from "#src/assets/sprites/mole_5_full.png";
+import powSheet from "#src/assets/sprites/pow_spritesheet_5x512.png";
+import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
+
+/** How long the hammer takes to come down. The rest of the cooldown it spends going back up. */
+const STRIKE_MS = 120;
+
+@customElement("lam-game-board")
+export class LamGameBoard extends LitElement {
+	static styles = css`
+		:host {
+			display: block;
+			width: min(100%, 70vh);
+			margin-inline: auto;
+		}
+
+		.board {
+			display: grid;
+			grid-template-columns: repeat(var(--board-size), 1fr);
+			gap: var(--lam-board-gap, 6px);
+		}
+
+		.cell {
+			position: relative;
+			aspect-ratio: 1;
+			border-radius: 8px;
+			background-color: var(--lam-board-cell-color, #ddd);
+			border: 0;
+			padding: 0;
+			font: inherit;
+			touch-action: manipulation;
+			-webkit-tap-highlight-color: transparent;
+			user-select: none;
+		}
+
+		.cell:focus-visible {
+			outline: 3px solid var(--lam-board-focus-color, #1e6fd9);
+			outline-offset: 2px;
+		}
+
+		.cell img {
+			display: block;
+			width: 100%;
+			height: auto;
+			pointer-events: none;
+		}
+
+		/* Everything drawn for the last hit. It sits above the neighbouring cells
+		   (the hammer sticks out of its own cell) and never catches clicks. */
+		.fx {
+			position: absolute;
+			inset: 0;
+			z-index: 1;
+			pointer-events: none;
+		}
+
+		.fx > * {
+			position: absolute;
+		}
+
+		:host([paused]) .fx * {
+			animation-play-state: paused;
+		}
+
+		/* Hammer: a quick strike, then it rises slowly while the cooldown lasts.
+		   The second animation has a delay and no backwards fill, so it only
+		   takes over the transform once the strike is done. */
+		.hammer {
+			/* puts the hammer face (29%, 95% of the sprite) on the mole's head */
+			left: 21%;
+			top: -33%;
+			/* the end of the handle, where the hand would hold it */
+			transform-origin: 85% 68%;
+			animation:
+				hammer-strike ${STRIKE_MS}ms ease-in,
+				hammer-recover calc(var(--cooldown) - ${STRIKE_MS}ms) ease-out
+					${STRIKE_MS}ms forwards;
+		}
+
+		@keyframes hammer-strike {
+			from {
+				transform: rotate(70deg);
+			}
+			to {
+				transform: rotate(0deg);
+			}
+		}
+
+		@keyframes hammer-recover {
+			from {
+				transform: rotate(0deg);
+				opacity: 1;
+			}
+			to {
+				transform: rotate(55deg);
+				opacity: 0.35;
+			}
+		}
+
+		/* Sprite sheets with 5 frames in a row: background-position-x goes
+		   0% → 25% → 50% → 75% → 100%, one step per frame, and 125% leaves
+		   the box empty. */
+		.pow,
+		.miss {
+			inset: -15%;
+			background-repeat: no-repeat;
+			background-size: 500% 100%;
+		}
+
+		/* POW: about 60 ms per frame, then gone. */
+		.pow {
+			background-image: url(${unsafeCSS(powSheet)});
+			animation: pow 300ms steps(5) forwards;
+		}
+
+		/* MISS: frames 0-1, hold frame 2 while the cooldown lasts, and play
+		   frames 3-4 right before it ends. */
+		.miss {
+			background-image: url(${unsafeCSS(missSheet)});
+			background-position-x: 50%;
+			animation:
+				miss-in 160ms steps(2) backwards,
+				miss-out 160ms steps(2) calc(var(--cooldown) - 160ms) forwards;
+		}
+
+		@keyframes pow {
+			from {
+				background-position-x: 0%;
+			}
+			to {
+				background-position-x: 125%;
+			}
+		}
+
+		@keyframes miss-in {
+			from {
+				background-position-x: 0%;
+			}
+			to {
+				background-position-x: 50%;
+			}
+		}
+
+		@keyframes miss-out {
+			from {
+				background-position-x: 75%;
+			}
+			to {
+				background-position-x: 125%;
+			}
+		}
+
+		/* The mole that was hit: dazed for the first half, going down after. */
+		.dazed {
+			inset: 0;
+			animation: dazed var(--cooldown) step-end forwards;
+		}
+
+		.dazed.down {
+			opacity: 0;
+			animation-name: dazed-down;
+		}
+
+		@keyframes dazed {
+			50%,
+			to {
+				opacity: 0;
+			}
+		}
+
+		@keyframes dazed-down {
+			50% {
+				opacity: 1;
+			}
+			to {
+				opacity: 0;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			.hammer,
+			.pow,
+			.miss {
+				animation: fade var(--cooldown) linear forwards;
+			}
+
+			.pow,
+			.miss {
+				background-position-x: 25%;
+			}
+
+			@keyframes fade {
+				to {
+					opacity: 0;
+				}
+			}
+		}
+	`;
+
+	@property({ type: Number })
+	size = 3;
+
+	@property({ attribute: false })
+	moles?: ReadonlyMap<number, number> = undefined;
+
+	@property({ attribute: false })
+	lastHit: HitType | null = null;
+
+	/** Freezes the hit animations, the same way the game freezes the cooldown. */
+	@property({ type: Boolean, reflect: true })
+	paused = false;
+
+	private cellHit(index: number) {
+		const customEvent = new CustomEvent("lam-game-board-hit", {
+			detail: { index },
+			bubbles: true,
+			composed: true,
+		});
+		this.dispatchEvent(customEvent);
+	}
+
+	private onPointerDown(event: PointerEvent, index: number) {
+		// Prevent the button from being focused, so the hammer doesn't get stuck
+		// on the screen when the user clicks and drags outside of the button.
+		event.preventDefault();
+		if (event.button === 0) {
+			this.cellHit(index);
+		}
+	}
+
+	private onClick(event: MouseEvent, index: number) {
+		if (event.detail === 0) {
+			this.cellHit(index);
+		}
+	}
+
+	private renderHit(hit: HitType) {
+		const isHit = hit.result === HIT_RESULT.hit;
+		const effects = html`<div
+			class="fx"
+			style=${styleMap({ "--cooldown": `${hit.cooldownMs}ms` })}
+		>
+			${
+				isHit
+					? html`<img class="dazed" src=${moleHit} alt="" draggable="false" />
+							<img
+								class="dazed down"
+								src=${moleHitDown}
+								alt=""
+								draggable="false"
+							/>`
+					: nothing
+			}
+			<div class=${classMap({ pow: isHit, miss: !isHit })}></div>
+			<img class="hammer" src=${hammerStrike} alt="" draggable="false" />
+		</div>`;
+
+		// A new id means a new hit: keyed() throws away the old elements so the
+		// animations start again, even when the same cell is hit twice in a row.
+		return keyed(hit.id, effects);
+	}
+
+	render() {
+		return html`
+			<div class="board" style=${styleMap({ "--board-size": this.size })}>
+				${Array.from(
+					{ length: this.size * this.size },
+					(_, i) =>
+						html`<button
+							class="cell"
+							@pointerdown=${(e: PointerEvent) => this.onPointerDown(e, i)}
+							@click=${(e: MouseEvent) => this.onClick(e, i)}
+							aria-label=${this.moles?.has(i) ? "Mole" : "Empty hole"}
+							type="button"
+						>
+							${
+								this.moles?.has(i)
+									? html`<img src=${moleFull} alt="" draggable="false" />`
+									: nothing
+							}
+							${
+								this.lastHit?.index === i
+									? this.renderHit(this.lastHit)
+									: nothing
+							}
+						</button>`,
+				)}
+			</div>
+		`;
+	}
+}
+
+export type LamGameBoardHitEventType = CustomEvent<{ index: number }>;
+
+declare global {
+	interface HTMLElementTagNameMap {
+		"lam-game-board": LamGameBoard;
+	}
+	interface HTMLElementEventMap {
+		"lam-game-board-hit": LamGameBoardHitEventType;
+	}
+}

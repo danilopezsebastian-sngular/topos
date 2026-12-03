@@ -1,28 +1,123 @@
 import { html } from "lit";
-import { describe, expect, it } from "vitest";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
+
+import {
+	COUNTDOWN_SECONDS,
+	HIT_VIBRATION_MS,
+	TICK_MS,
+} from "#src/game/game-controller.ts";
+import { TIME_MODES } from "#src/game/modes.ts";
 import { renderWithGlobalState } from "#src/test/render-with-global-state.ts";
+
 import "#src/views/lam-game.ts";
+
+const renderGame = () =>
+	renderWithGlobalState(html`<lam-game></lam-game>`, { playerName: "Dani" });
+
+const startPlaying = async (
+	screen: ReturnType<typeof renderGame>["screen"],
+) => {
+	await userEvent.click(screen.getByRole("button", { name: "START!" }));
+	vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+};
 
 describe("lam-game", () => {
 	it("shows the player name", async () => {
-		const { screen } = renderWithGlobalState(html`<lam-game></lam-game>`, {
-			playerName: "Dani",
-		});
+		const { screen } = renderGame();
 
 		await expect.element(screen.getByText("Player: Dani")).toBeVisible();
 	});
 
 	it("logs the player out when switching player", async () => {
-		const { screen, globalState } = renderWithGlobalState(
-			html`<lam-game></lam-game>`,
-			{ playerName: "Dani" },
-		);
+		const { screen, globalState } = renderGame();
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Switch Player" }),
 		);
 
 		expect(globalState.logout).toHaveBeenCalledOnce();
+	});
+
+	describe("playing", () => {
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+		});
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+			vi.useRealTimers();
+		});
+
+		it("counts down before the game starts", async () => {
+			const { screen } = renderGame();
+
+			await userEvent.click(screen.getByRole("button", { name: "START!" }));
+
+			await expect
+				.element(screen.getByText(String(COUNTDOWN_SECONDS), { exact: true }))
+				.toBeVisible();
+			await expect
+				.element(screen.getByRole("button", { name: "PAUSE" }))
+				.not.toBeInTheDocument();
+
+			vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+
+			await expect
+				.element(screen.getByRole("button", { name: "PAUSE" }))
+				.toBeVisible();
+		});
+
+		it("disables the selectors while playing", async () => {
+			const { screen } = renderGame();
+
+			await startPlaying(screen);
+
+			await expect
+				.element(screen.getByRole("radio", { name: "Hard" }))
+				.toBeDisabled();
+			await expect
+				.element(screen.getByRole("radio", { name: "Lives" }))
+				.toBeDisabled();
+		});
+
+		it("adds points and vibrates when a mole is hit", async () => {
+			const vibrate = vi
+				.spyOn(Navigator.prototype, "vibrate")
+				.mockReturnValue(true);
+			const { screen } = renderGame();
+			await startPlaying(screen);
+			vi.advanceTimersByTime(TICK_MS);
+
+			await userEvent.click(screen.getByRole("button", { name: "Mole" }));
+
+			await expect.element(screen.getByText("Score: 10")).toBeVisible();
+			expect(vibrate).toHaveBeenCalledExactlyOnceWith(HIT_VIBRATION_MS);
+		});
+
+		it("shows the final score when the time is over", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+
+			vi.advanceTimersByTime(TIME_MODES.time30 * 1000);
+
+			await expect
+				.element(screen.getByText("GAME OVER! Final score: 0"))
+				.toBeVisible();
+			await expect
+				.element(screen.getByRole("button", { name: "PLAY AGAIN" }))
+				.toBeVisible();
+		});
+
+		it("stops the game timer when the view is removed", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+			expect(vi.getTimerCount()).toBe(1);
+
+			screen.unmount();
+
+			expect(vi.getTimerCount()).toBe(0);
+		});
 	});
 });

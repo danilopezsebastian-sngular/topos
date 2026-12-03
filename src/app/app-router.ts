@@ -1,7 +1,10 @@
-import { type ReactiveControllerHost, html } from "lit";
+import { html, type ReactiveControllerHost } from "lit";
+
 import { Router } from "@lit-labs/router/router.js";
+
 import "#src/views/lam-home.ts";
 import "#src/views/lam-game.ts";
+
 import { ROUTES, type RoutesType } from "#src/app/routes.ts";
 
 export class AppRouter {

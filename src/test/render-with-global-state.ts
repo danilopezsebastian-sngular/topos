@@ -1,6 +1,8 @@
 import { ContextProvider } from "@lit/context";
+
 import { vi } from "vitest";
 import { render } from "vitest-browser-lit";
+
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
 
 /**
