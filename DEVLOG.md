@@ -9,6 +9,7 @@ A chronological record of how this project was built: what was done in each phas
 - [Phase 2: Tooling and deploy](#phase-2-tooling-and-deploy)
 - [Phase 3: Routing and player state](#phase-3-routing-and-player-state)
 - [Phase 4: The game](#phase-4-the-game)
+- [Phase 5: Visuals and feel](#phase-5-visuals-and-feel)
 
 ## Key decisions
 
@@ -56,6 +57,18 @@ A chronological record of how this project was built: what was done in each phas
 | Vibration only where `navigator.vibrate` exists         | Android buzzes on a hit, iOS keeps working                                                | 4     |
 | Sprites imported from `src/assets`, sources kept out    | Vite hashes what is used; generators and heavy originals don't bloat the repo             | 4     |
 | Imports sorted by a Prettier plugin                     | Consistent order without relying on memory                                                | 4     |
+| Design tokens as `--lam-*` custom properties            | Custom properties cross Shadow DOM, so one palette styles every component                 | 5     |
+| Shared Lit styles composed in `static styles`           | Buttons and forms look the same everywhere, like a shared CSS module                      | 5     |
+| Board sized with container query units                  | The largest square that fits, with no JavaScript measuring                                | 5     |
+| Background and board as AVIF                            | 1.5 MB and 1.1 MB PNGs down to 130 KB and 100 KB, keeping transparency                    | 5     |
+| Holes drawn in layers, the mole clipped between them    | The mole rises out of the ground with a plain CSS transform                               | 5     |
+| Settings in a menu over the board, whole screen dimmed  | The board never moves, and the settings stay usable before and after a game               | 5     |
+| Status as a HUD on the board, hearts for lives          | Reads as part of the game; lives left are visible at a glance                             | 5     |
+| Countdown 3-2-1 at 600 ms per number                    | Still reads as a countdown, but the wait is shorter                                       | 5     |
+| Space starts and pauses, Escape quits, Enter hits       | Playable without a mouse; the hints only show on pointer devices                          | 5     |
+| Roving tabindex on the board, `inert` while stopped     | One tab stop instead of nine and no focus trap; nothing hidden is reachable               | 5     |
+| Two-tone focus ring                                     | No single colour reaches 3:1 on grass, board and cream panels                             | 5     |
+| Animations respect `prefers-reduced-motion`             | Movement turns into fades or goes away                                                    | 5     |
 
 ## Phase 0: Project setup
 
@@ -138,3 +151,19 @@ There are two ways to play. In **time mode** the game lasts 30, 60 or 90 seconds
 Lit-wise, a lot of React habits needed adjusting. Child components compare properties by reference, so the moles `Map` is replaced instead of mutated. `.prop` bindings use the JavaScript name, so `.current-mode` silently sets a property nobody reads. `keyed()` is Lit's `key`, used here to restart the hammer animation on every hit. And registering a component is a side-effect import, separate from importing its types. Randomness and vibration are injected into the controller, so tests decide where each mole appears without patching `Math.random`. The test suite went from 15 to 89 tests: the controller, every component and the game view.
 
 **What I learned:** a game loop is much easier to reason about with one clock and deadlines than with a bunch of independent timers. And web components push you to think about what each piece really needs to know: the board doesn't know about points, and the panel doesn't know about the controller.
+
+## Phase 5: Visuals and feel
+
+_2026-12-03 · [PR #5](https://github.com/danilopezsebastian-sngular/topos/pull/5)_
+
+The game worked, but it looked like a wireframe. This phase was not in the original plan: I added it before the PWA work because a game nobody wants to look at is hard to test, and a lot of small usability problems only showed up once it looked like a game.
+
+The base is a set of **design tokens** in `global.css`: colours, spacing, radii and shadows as `--lam-*` custom properties. They are one of the few things that cross the Shadow DOM boundary, so every component can use them without importing anything. Buttons and form controls share their styles through `buttonStyles` and `formStyles`, plain `css` results composed into each component's `static styles`, which is the closest thing to a shared CSS module. The radio options got styled as toggle buttons with `label:has(input:checked)`, while the native radio stays inside the label, invisible but still there for the keyboard and screen readers.
+
+The look comes from the sprites I had generated for phase 4. The grass fills the screen and the board fades into it, both converted to **AVIF** with macOS's own ImageIO, since there was no WebP encoder around. Each hole is drawn in two layers, the back of the hole and its front lip, with the mole in between, clipped at the hole's middle line and moved with `translateY`. That is enough to make it rise out of the ground. The board is the largest square that fits, using **container query units**: `min(100cqw, 100cqh)` inside a container with `container-type: size`, so no `ResizeObserver` is needed. The status turned into a HUD on top of the board, with big outlined numbers and hearts for lives that empty one by one.
+
+Then came the overlays and the feedback: a dimmed screen with PAUSED or a beating 3-2-1 countdown, a GAME OVER panel, a floating "+10" and a small bump on the score after each hit. `keyed()` did most of the work again: giving an element a new key creates a new element, so its CSS animation starts over. Playing it brought a lot of changes. The settings moved into a menu drawn over the board, because showing and hiding them made the board jump. The countdown got faster. STOP became QUIT. I also learned that `container-type` creates a stacking context, which is why a panel inside the board area kept ending up under the holes, and why the dimmed layer could not cover the board without darkening its soft edges twice.
+
+A big part of the phase was the **keyboard**. Space starts, pauses and resumes, Escape quits, and the hints show inside the buttons only on devices with a mouse. On the board, Space was hitting the focused cell, because a button clicks itself with Space, so now cells are hit with Enter and Space always pauses. The board uses a **roving tabindex**: only one cell is in the tab order and the arrow keys move between cells, so Tab passes through it once instead of nine times without trapping the focus. While no game is running the board is `inert`. A game started from the keyboard puts the focus on the board when the countdown ends, and playing with the mouse takes it away again. Finally, a contrast check showed the blue focus ring almost disappeared on the grass, so it became a two-tone ring, dark outside and white inside, which stands out on any background. Every animation respects `prefers-reduced-motion`. The test suite went from 89 to 102 tests.
+
+**What I learned:** most of the styling problems were not about colours but about layout and stacking. Things like the board jumping, panels under other panels or a dark layer applied twice came from how the elements were placed, not from the CSS of each component. And making a game usable with the keyboard is mostly about focus: where it is, where it goes next and when to drop it.

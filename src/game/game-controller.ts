@@ -14,7 +14,11 @@ import { STATUS, type StatusType } from "#src/game/status.ts";
 
 export const TICK_MS = 50;
 const TICKS_PER_SECOND = 1000 / TICK_MS;
-export const COUNTDOWN_SECONDS = 3;
+/** The countdown shows 3, 2, 1, each number for less than a second. */
+export const COUNTDOWN_STEPS = 3;
+export const COUNTDOWN_STEP_MS = 600;
+export const COUNTDOWN_MS = COUNTDOWN_STEPS * COUNTDOWN_STEP_MS;
+const TICKS_PER_COUNTDOWN_STEP = COUNTDOWN_STEP_MS / TICK_MS;
 export const HIT_VIBRATION_MS = 50;
 
 type CellIndex = number;
@@ -124,8 +128,9 @@ export class GameController implements ReactiveController {
 		return this.#remainingLives;
 	}
 
-	get countdownSeconds() {
-		return Math.ceil(this.#countdownTicksLeft / TICKS_PER_SECOND);
+	/** The number the countdown shows: 3, 2 and then 1. */
+	get countdownStep() {
+		return Math.ceil(this.#countdownTicksLeft / TICKS_PER_COUNTDOWN_STEP);
 	}
 
 	get #isPlaying() {
@@ -156,7 +161,7 @@ export class GameController implements ReactiveController {
 		this.#lastMoleIndex = null;
 		this.#moles = new Map();
 		this.#state = STATUS.countdown;
-		this.#countdownTicksLeft = COUNTDOWN_SECONDS * TICKS_PER_SECOND;
+		this.#countdownTicksLeft = COUNTDOWN_STEPS * TICKS_PER_COUNTDOWN_STEP;
 		this.#score = 0;
 
 		this.#tickTimer = setInterval(() => this.#tick(), TICK_MS);
@@ -301,7 +306,7 @@ export class GameController implements ReactiveController {
 		if (this.#countdownTicksLeft === 0) {
 			this.#state = STATUS.running;
 		}
-		if (this.#countdownTicksLeft % TICKS_PER_SECOND === 0) {
+		if (this.#countdownTicksLeft % TICKS_PER_COUNTDOWN_STEP === 0) {
 			this.#host.requestUpdate();
 		}
 	}

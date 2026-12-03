@@ -108,6 +108,63 @@ describe("lam-game-board", () => {
 		expect(hitIndexes()).toEqual([4]);
 	});
 
+	it("does not hit a cell with the space key", async () => {
+		const { screen, board, hitIndexes } = renderBoard({
+			moles: new Map([[4, 99]]),
+		});
+		await board.updateComplete;
+
+		screen.getByRole("button", { name: "Mole" }).element().focus();
+		await userEvent.keyboard(" ");
+
+		expect(hitIndexes()).toEqual([]);
+	});
+
+	it("is a single tab stop", async () => {
+		const { board } = renderBoard();
+		await board.updateComplete;
+
+		const tabStops = [...board.shadowRoot!.querySelectorAll(".cell")].filter(
+			(cell) => cell.getAttribute("tabindex") === "0",
+		);
+
+		expect(tabStops).toHaveLength(1);
+	});
+
+	it("moves between cells with the arrow keys", async () => {
+		const { board } = renderBoard();
+		await board.updateComplete;
+		const cells = [...board.shadowRoot!.querySelectorAll<HTMLElement>(".cell")];
+		const focusedIndex = () =>
+			cells.findIndex((cell) => cell === board.shadowRoot!.activeElement);
+		cells[0].focus();
+
+		await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+		expect(focusedIndex()).toBe(2);
+
+		await userEvent.keyboard("{ArrowRight}");
+		expect(focusedIndex()).toBe(2);
+
+		await userEvent.keyboard("{ArrowDown}{ArrowLeft}");
+		expect(focusedIndex()).toBe(4);
+
+		await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+		expect(focusedIndex()).toBe(1);
+		await expect.poll(() => cells[1].getAttribute("tabindex")).toBe("0");
+	});
+
+	it("drops the keyboard focus when a cell is hit with the pointer", async () => {
+		const { board } = renderBoard();
+		await board.updateComplete;
+		const cells = [...board.shadowRoot!.querySelectorAll(".cell")];
+		board.focus();
+
+		pointerDown(cells[4]);
+
+		expect(board.shadowRoot!.activeElement).toBeNull();
+		await expect.poll(() => cells[4].getAttribute("tabindex")).toBe("0");
+	});
+
 	it("draws the hammer and the POW effect on a hit", async () => {
 		const { board } = renderBoard({
 			lastHit: { id: 1, index: 4, result: HIT_RESULT.hit, cooldownMs: 500 },
