@@ -390,7 +390,7 @@ export class LamGame extends LitElement {
 			aria-keyshortcuts="Escape"
 			@click=${() => this.game.stopGame()}
 		>
-			STOP${escapeHint}
+			QUIT${escapeHint}
 		</button>`;
 
 		return html`${choose(this.game.state, [

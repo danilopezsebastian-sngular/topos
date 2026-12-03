@@ -168,7 +168,7 @@ describe("lam-game", () => {
 				.element(screen.getByRole("button", { name: "PAUSE" }))
 				.toHaveAttribute("aria-keyshortcuts", "Space");
 			await expect
-				.element(screen.getByRole("button", { name: "STOP" }))
+				.element(screen.getByRole("button", { name: "QUIT" }))
 				.toHaveAttribute("aria-keyshortcuts", "Escape");
 		});
 
