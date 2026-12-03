@@ -10,9 +10,12 @@ export class LamGameStatus extends LitElement {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
-			width: min(100%, 70vh);
-			margin-inline: auto;
-			font-weight: bold;
+			padding: var(--lam-space-2) var(--lam-space-4);
+			font-weight: 800;
+			font-size: 1.1rem;
+			background-color: var(--lam-color-surface-strong);
+			border: var(--lam-border-width) solid var(--lam-color-outline);
+			border-radius: var(--lam-radius-md);
 		}
 	`;
 

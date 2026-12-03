@@ -20,7 +20,7 @@ const renderAppAt = (path: string) => {
 };
 
 const homeHeading = (screen: ReturnType<typeof render>) =>
-	screen.getByRole("heading", { name: "Home" });
+	screen.getByRole("heading", { name: "Lit-a-mole" });
 const gameHeading = (screen: ReturnType<typeof render>) =>
 	screen.getByRole("heading", { name: "Game" });
 

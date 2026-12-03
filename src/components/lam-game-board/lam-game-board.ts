@@ -20,8 +20,7 @@ export class LamGameBoard extends LitElement {
 	static styles = css`
 		:host {
 			display: block;
-			width: min(100%, 70vh);
-			margin-inline: auto;
+			width: min(100cqw, 100cqh);
 		}
 
 		.board {

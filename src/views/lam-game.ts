@@ -1,4 +1,4 @@
-import { css, html, LitElement } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { choose } from "lit/directives/choose.js";
 import { consume } from "@lit/context";
@@ -27,12 +27,77 @@ export class LamGame extends LitElement {
 		css`
 			:host {
 				display: block;
+				height: 100dvh;
+			}
+
+			.screen {
+				box-sizing: border-box;
+				height: 100%;
+				max-width: 32rem;
+				margin-inline: auto;
+				display: flex;
+				flex-direction: column;
+				gap: var(--lam-space-3);
+				padding-block: max(var(--lam-space-3), env(safe-area-inset-top))
+					max(var(--lam-space-3), env(safe-area-inset-bottom));
+				padding-inline: max(var(--lam-space-3), env(safe-area-inset-left))
+					max(var(--lam-space-3), env(safe-area-inset-right));
+			}
+
+			.visually-hidden {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
+
+			.top-bar {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: var(--lam-space-2);
+			}
+
+			.player {
+				margin: 0;
+				font-weight: 800;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.settings {
+				display: grid;
+				gap: var(--lam-space-2);
+			}
+
+			.board-area {
+				flex: 1;
+				min-height: 0;
+				container-type: size;
+				display: grid;
+				place-items: center;
+			}
+
+			.controls {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: center;
+				gap: var(--lam-space-2);
+				min-height: 3rem;
+			}
+
+			.controls p {
+				margin: 0;
+				font-weight: 800;
 			}
 
 			.countdown {
-				font-size: 3rem;
-				font-weight: bold;
-				margin: 0;
+				font-size: 2.5rem;
+				line-height: 1;
 			}
 		`,
 	];
@@ -94,40 +159,49 @@ export class LamGame extends LitElement {
 			this.game.state === STATUS.running ||
 			this.game.state === STATUS.paused;
 
-		return html`<h1>Game</h1>
-			<p>Player: ${this.globalState?.playerName}</p>
-			<lam-mode-selector
-				.currentMode=${this.game.gameMode}
-				.timeLimit=${this.game.timeLimit}
-				.maxLives=${this.game.maxLives}
-				@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
-				@lam-time-limit-change=${(e: LamTimeLimitChangeEventType) => this.game.changeTimeLimit(e.detail.timeLimit)}
-				@lam-max-lives-change=${(e: LamMaxLivesChangeEventType) => this.game.changeMaxLives(e.detail.maxLives)}
-				?disabled=${isPlaying}
-			>
-			</lam-mode-selector>
-			<lam-difficulty-selector
-				@lam-difficulty-change=${(e: LamDifficultyChangeEventType) => this.game.changeDifficulty(e.detail.difficulty)}
-				.difficulty=${this.game.difficulty}
-				?disabled=${isPlaying}
-			></lam-difficulty-selector>
-			<button class="secondary" @click=${this.handleSwitchPlayer}>
-				Switch Player
-			</button>
-			${this.renderControls()}
+		return html`<div class="screen">
+			<h1 class="visually-hidden">Game</h1>
+			<div class="top-bar">
+				<p class="player">Player: ${this.globalState?.playerName}</p>
+				<button class="secondary small" @click=${this.handleSwitchPlayer}>
+					Switch Player
+				</button>
+			</div>
+			${
+				isPlaying
+					? nothing
+					: html`<div class="settings">
+							<lam-mode-selector
+								.currentMode=${this.game.gameMode}
+								.timeLimit=${this.game.timeLimit}
+								.maxLives=${this.game.maxLives}
+								@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
+								@lam-time-limit-change=${(e: LamTimeLimitChangeEventType) => this.game.changeTimeLimit(e.detail.timeLimit)}
+								@lam-max-lives-change=${(e: LamMaxLivesChangeEventType) => this.game.changeMaxLives(e.detail.maxLives)}
+							></lam-mode-selector>
+							<lam-difficulty-selector
+								.difficulty=${this.game.difficulty}
+								@lam-difficulty-change=${(e: LamDifficultyChangeEventType) => this.game.changeDifficulty(e.detail.difficulty)}
+							></lam-difficulty-selector>
+						</div>`
+			}
 			<lam-game-status
 				.mode=${this.game.gameMode}
 				.score=${this.game.score}
 				.remainingSeconds=${this.game.remainingSeconds}
 				.remainingLives=${this.game.remainingLives}
 			></lam-game-status>
-			<lam-game-board
-				size=${this.game.boardSize}
-				.moles=${this.game.moles}
-				.lastHit=${this.game.lastHit}
-				?paused=${this.game.state === STATUS.paused}
-				@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
-			></lam-game-board> `;
+			<div class="board-area">
+				<lam-game-board
+					size=${this.game.boardSize}
+					.moles=${this.game.moles}
+					.lastHit=${this.game.lastHit}
+					?paused=${this.game.state === STATUS.paused}
+					@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
+				></lam-game-board>
+			</div>
+			<div class="controls">${this.renderControls()}</div>
+		</div>`;
 	}
 }
 

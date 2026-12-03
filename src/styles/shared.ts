@@ -38,6 +38,11 @@ export const buttonStyles = css`
 		outline-offset: 3px;
 	}
 
+	button.small {
+		padding: var(--lam-space-1) var(--lam-space-3);
+		font-size: 0.85rem;
+	}
+
 	button.secondary {
 		color: var(--lam-color-text);
 		background-color: var(--lam-color-surface);

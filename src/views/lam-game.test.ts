@@ -69,17 +69,20 @@ describe("lam-game", () => {
 				.toBeVisible();
 		});
 
-		it("disables the selectors while playing", async () => {
+		it("hides the settings while playing", async () => {
 			const { screen } = renderGame();
+			await expect
+				.element(screen.getByRole("radio", { name: "Hard" }))
+				.toBeVisible();
 
 			await startPlaying(screen);
 
 			await expect
 				.element(screen.getByRole("radio", { name: "Hard" }))
-				.toBeDisabled();
+				.not.toBeInTheDocument();
 			await expect
 				.element(screen.getByRole("radio", { name: "Lives" }))
-				.toBeDisabled();
+				.not.toBeInTheDocument();
 		});
 
 		it("adds points and vibrates when a mole is hit", async () => {
