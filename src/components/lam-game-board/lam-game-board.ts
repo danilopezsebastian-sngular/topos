@@ -273,6 +273,12 @@ export class LamGameBoard extends LitElement {
 		this.activeIndex = Math.min(this.activeIndex, this.size * this.size - 1);
 	}
 
+	/** Focusing the board focuses its active cell. */
+	override focus(options?: FocusOptions) {
+		const cells = this.renderRoot.querySelectorAll<HTMLElement>(".cell");
+		cells[this.activeIndex]?.focus(options);
+	}
+
 	private cellHit(index: number) {
 		const customEvent = new CustomEvent("lam-game-board-hit", {
 			detail: { index },

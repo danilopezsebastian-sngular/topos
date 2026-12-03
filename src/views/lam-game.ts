@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing } from "lit";
-import { customElement } from "lit/decorators.js";
+import { customElement, query } from "lit/decorators.js";
 import { choose } from "lit/directives/choose.js";
 import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
@@ -326,7 +326,7 @@ export class LamGame extends LitElement {
 		switch (this.game.state) {
 			case STATUS.idle:
 			case STATUS.finished:
-				this.game.startGame();
+				this.startGame({ fromKeyboard: true });
 				break;
 			case STATUS.running:
 				this.game.pauseGame();
@@ -342,6 +342,39 @@ export class LamGame extends LitElement {
 	private handleStopShortcut() {
 		if (this.isPlaying) {
 			this.game.stopGame();
+		}
+	}
+
+	/** The board can only be used while a game runs or is paused. Before and
+	 * after a game, and during the countdown, it is inert: out of the tab
+	 * order and hidden from screen readers. */
+	private get isBoardActive() {
+		return (
+			this.game.state === STATUS.running || this.game.state === STATUS.paused
+		);
+	}
+
+	@query("lam-game-board")
+	private board?: HTMLElement;
+
+	/** Set when a game is started from the keyboard, so the board gets the
+	 * focus as soon as the countdown is over. */
+	private focusBoardOnStart = false;
+
+	private startGame({ fromKeyboard }: { fromKeyboard: boolean }) {
+		this.focusBoardOnStart = fromKeyboard;
+		this.game.startGame();
+	}
+
+	updated() {
+		if (!this.focusBoardOnStart) {
+			return;
+		}
+		if (this.game.state === STATUS.running) {
+			this.board?.focus();
+		}
+		if (this.game.state !== STATUS.countdown) {
+			this.focusBoardOnStart = false;
 		}
 	}
 
@@ -414,7 +447,8 @@ export class LamGame extends LitElement {
 				() =>
 					html`<button
 						aria-keyshortcuts="Space"
-						@click=${() => this.game.startGame()}
+						@click=${(e: MouseEvent) =>
+							this.startGame({ fromKeyboard: e.detail === 0 })}
 					>
 						START!${spaceHint}
 					</button>`,
@@ -448,7 +482,8 @@ export class LamGame extends LitElement {
 				() =>
 					html`<button
 						aria-keyshortcuts="Space"
-						@click=${() => this.game.startGame()}
+						@click=${(e: MouseEvent) =>
+							this.startGame({ fromKeyboard: e.detail === 0 })}
 					>
 						PLAY AGAIN${spaceHint}
 					</button>`,
@@ -481,6 +516,7 @@ export class LamGame extends LitElement {
 						.moles=${this.game.moles}
 						.lastHit=${this.game.lastHit}
 						?paused=${this.game.state === STATUS.paused}
+						?inert=${!this.isBoardActive}
 						@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
 					></lam-game-board>
 					${this.isPlaying ? nothing : this.renderMenu()}

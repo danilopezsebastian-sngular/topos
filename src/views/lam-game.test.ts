@@ -24,6 +24,20 @@ const startPlaying = async (
 	vi.advanceTimersByTime(COUNTDOWN_MS);
 };
 
+const boardOf = (screen: ReturnType<typeof renderGame>["screen"]) =>
+	screen.container
+		.querySelector("lam-game")
+		?.shadowRoot?.querySelector("lam-game-board");
+
+/** The focused element, looking inside shadow roots. */
+const focusedElement = () => {
+	let element = document.activeElement;
+	while (element?.shadowRoot?.activeElement) {
+		element = element.shadowRoot.activeElement;
+	}
+	return element;
+};
+
 describe("lam-game", () => {
 	it("shows the player name", async () => {
 		const { screen } = renderGame();
@@ -166,6 +180,35 @@ describe("lam-game", () => {
 			await expect
 				.element(screen.getByText("0", { exact: true }))
 				.toBeVisible();
+		});
+
+		it("keeps the board out of reach until the game runs", async () => {
+			const { screen } = renderGame();
+			await expect.poll(() => boardOf(screen)?.inert).toBe(true);
+
+			await startPlaying(screen);
+
+			await expect.poll(() => boardOf(screen)?.inert).toBe(false);
+		});
+
+		it("focuses the board when the game is started from the keyboard", async () => {
+			renderGame();
+
+			await userEvent.keyboard(" ");
+			vi.advanceTimersByTime(COUNTDOWN_MS);
+
+			await expect
+				.poll(() => focusedElement()?.classList.contains("cell"))
+				.toBe(true);
+		});
+
+		it("leaves the focus alone when the game is started with the pointer", async () => {
+			const { screen } = renderGame();
+
+			await startPlaying(screen);
+			await boardOf(screen)?.updateComplete;
+
+			expect(focusedElement()?.classList.contains("cell")).toBe(false);
 		});
 
 		it("stops the game with the escape key", async () => {
