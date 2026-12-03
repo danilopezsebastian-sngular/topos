@@ -89,6 +89,7 @@ export class LamGame extends LitElement {
 			.settings {
 				display: grid;
 				gap: var(--lam-space-2);
+				text-align: start;
 			}
 
 			.board-area {
@@ -114,7 +115,7 @@ export class LamGame extends LitElement {
 			/* Covers the whole screen while paused or counting down. The controls
 			   sit above it, so RESUME and STOP can still be used. */
 			.overlay,
-			.game-over {
+			.menu {
 				background-color: rgb(46 26 14 / 0.55);
 			}
 
@@ -128,7 +129,7 @@ export class LamGame extends LitElement {
 			}
 
 			.overlay p,
-			.game-over .title {
+			.menu .title {
 				margin: 0;
 				font-weight: 900;
 				line-height: 1;
@@ -138,25 +139,35 @@ export class LamGame extends LitElement {
 				text-shadow: 0 6px 0 var(--lam-color-outline);
 			}
 
-			/* Game over covers only the board, so the settings stay usable
-			   before playing again. The z-index puts it above the hole lips
-			   and hit effects of the board (1 and 2). */
-			.game-over {
+			/* The menu shown over the board before and after a game: the settings,
+			   and the final score once a game is over. Drawing it over the board
+			   keeps the board in the same place whether it is shown or not.
+			   The z-index puts it above the hole lips and hit effects of the
+			   board (1 and 2). */
+			.menu {
 				position: absolute;
 				inset: 0;
 				z-index: 3;
+				box-sizing: border-box;
 				width: min(100cqw, 100cqh);
 				height: min(100cqw, 100cqh);
 				margin: auto;
+				padding: var(--lam-space-3);
+				overflow-y: auto;
 				border-radius: var(--lam-radius-lg);
 				display: grid;
-				place-content: center;
+				align-content: center;
 				gap: var(--lam-space-3);
 				text-align: center;
 				animation: fade-in 300ms ease-out;
 			}
 
-			.game-over .title {
+			.game-over {
+				display: grid;
+				gap: var(--lam-space-3);
+			}
+
+			.menu .title {
 				font-size: clamp(2.5rem, 13vw, 4rem);
 				animation: drop-in 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
 			}
@@ -210,8 +221,8 @@ export class LamGame extends LitElement {
 			@media (prefers-reduced-motion: reduce) {
 				.overlay,
 				.countdown,
-				.game-over,
-				.game-over .title {
+				.menu,
+				.menu .title {
 					animation: none;
 				}
 			}
@@ -295,6 +306,33 @@ export class LamGame extends LitElement {
 			this.game.state === STATUS.running ||
 			this.game.state === STATUS.paused
 		);
+	}
+
+	renderMenu() {
+		return html`<div class="menu">
+			${
+				this.game.state === STATUS.finished
+					? html`<div class="game-over" role="status">
+							<p class="title">GAME OVER</p>
+							<p class="final-score">Final score: ${this.game.score}</p>
+						</div>`
+					: nothing
+			}
+			<div class="settings">
+				<lam-mode-selector
+					.currentMode=${this.game.gameMode}
+					.timeLimit=${this.game.timeLimit}
+					.maxLives=${this.game.maxLives}
+					@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
+					@lam-time-limit-change=${(e: LamTimeLimitChangeEventType) => this.game.changeTimeLimit(e.detail.timeLimit)}
+					@lam-max-lives-change=${(e: LamMaxLivesChangeEventType) => this.game.changeMaxLives(e.detail.maxLives)}
+				></lam-mode-selector>
+				<lam-difficulty-selector
+					.difficulty=${this.game.difficulty}
+					@lam-difficulty-change=${(e: LamDifficultyChangeEventType) => this.game.changeDifficulty(e.detail.difficulty)}
+				></lam-difficulty-selector>
+			</div>
+		</div>`;
 	}
 
 	renderOverlay() {
@@ -382,24 +420,6 @@ export class LamGame extends LitElement {
 					Switch Player
 				</button>
 			</div>
-			${
-				this.isPlaying
-					? nothing
-					: html`<div class="settings">
-							<lam-mode-selector
-								.currentMode=${this.game.gameMode}
-								.timeLimit=${this.game.timeLimit}
-								.maxLives=${this.game.maxLives}
-								@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
-								@lam-time-limit-change=${(e: LamTimeLimitChangeEventType) => this.game.changeTimeLimit(e.detail.timeLimit)}
-								@lam-max-lives-change=${(e: LamMaxLivesChangeEventType) => this.game.changeMaxLives(e.detail.maxLives)}
-							></lam-mode-selector>
-							<lam-difficulty-selector
-								.difficulty=${this.game.difficulty}
-								@lam-difficulty-change=${(e: LamDifficultyChangeEventType) => this.game.changeDifficulty(e.detail.difficulty)}
-							></lam-difficulty-selector>
-						</div>`
-			}
 			<lam-game-status
 				.mode=${this.game.gameMode}
 				.score=${this.game.score}
@@ -414,14 +434,7 @@ export class LamGame extends LitElement {
 					?paused=${this.game.state === STATUS.paused}
 					@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
 				></lam-game-board>
-				${
-					this.game.state === STATUS.finished
-						? html`<div class="game-over" role="status">
-								<p class="title">GAME OVER</p>
-								<p class="final-score">Final score: ${this.game.score}</p>
-							</div>`
-						: nothing
-				}
+				${this.isPlaying ? nothing : this.renderMenu()}
 			</div>
 			${this.renderOverlay()}
 			<div class="controls">${this.renderControls()}</div>
