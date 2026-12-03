@@ -11,6 +11,7 @@ A chronological record of how this project was built: what was done in each phas
 - [Phase 4: The game](#phase-4-the-game)
 - [Phase 5: Visuals and feel](#phase-5-visuals-and-feel)
 - [Phase 6: PWA](#phase-6-pwa)
+- [Wrap-up](#wrap-up)
 
 ## Key decisions
 
@@ -163,7 +164,7 @@ Lit-wise, a lot of React habits needed adjusting. Child components compare prope
 
 ## Phase 5: Visuals and feel
 
-_2026-12-03 · [PR #5](https://github.com/danilopezsebastian-sngular/topos/pull/5)_
+_2026-12-03 · [PR #5](https://github.com/danilopezsebastian-sngular/topos/pull/5) · [snapshot](https://github.com/danilopezsebastian-sngular/topos/tree/phase-5)_
 
 The game worked, but it looked like a wireframe. This phase was not in the original plan: I added it before the PWA work because a game nobody wants to look at is hard to test, and a lot of small usability problems only showed up once it looked like a game.
 
@@ -179,7 +180,7 @@ A big part of the phase was the **keyboard**. Space starts, pauses and resumes, 
 
 ## Phase 6: PWA
 
-_2026-12-03 · [PR #6](https://github.com/danilopezsebastian-sngular/topos/pull/6)_
+_2026-12-03 · [PR #6](https://github.com/danilopezsebastian-sngular/topos/pull/6) · [PR #7](https://github.com/danilopezsebastian-sngular/topos/pull/7) · [snapshot](https://github.com/danilopezsebastian-sngular/topos/tree/phase-6)_
 
 The last required item of the challenge: after opening the app once, it has to work with the phone in airplane mode. Lit plays almost no part here. A PWA is about the browser and the build: a **web app manifest** that says how the app is installed, and a **service worker**, a script that runs in its own thread, with no DOM and no access to the components, and sits between the page and the network.
 
@@ -194,3 +195,13 @@ To test it locally I ran `pnpm build && pnpm preview`, waited for the service wo
 The phone test also found a bug that had been there since phase 3. After closing the app from the app switcher, it asked for the player's name again. The name was still in `localStorage`, but the installed app always opens at `start_url`, which is home, and home always showed an empty form. Only the game route used the saved player, and an installed app has no address bar to go there. The fix, in [PR #7](https://github.com/danilopezsebastian-sngular/topos/pull/7), is a guard on the home route, the mirror of the one on the game route: with a saved player it redirects to the game with `replace`, so the back button does not bounce between the two. Switch Player still leads home, because it forgets the name first.
 
 **What I learned:** most of a PWA is configuration, and the hard part is not making it work offline but deciding how it updates. A service worker that caches everything is easy; one that serves new versions without breaking what the user is doing needs a decision about who is in control, the app or the player.
+
+## Wrap-up
+
+_2026-12-03_
+
+Every requirement of the challenge is in: a home view with a validated name, a game view with name, score, difficulty and Play, nine cells with a random mole, points by level, offline after the first visit, a public deploy and unit tests for every view and component. The suite ends with 103 tests, and CI runs lint, format check, tests and build on every push.
+
+Some things go beyond the statement. The phone **vibrates** on a hit where the API exists (phase 4). There are two **game modes**, time and lives, with a countdown before each game and a cooldown after each hit (phase 4). The game can be played entirely **with the keyboard**, with a roving tabindex on the board, a focus ring that works on any background and animations that respect `prefers-reduced-motion` (phase 5). And it is an **installable PWA** that opens straight into the game when the player is already known (phase 6).
+
+Some ideas were left out for lack of time: several moles at once, which the statement suggests as a bonus, a saved best score per player and level, end-to-end tests with Playwright, which is already installed as Vitest's browser provider, and a Lighthouse check in CI. They would be the next steps.
