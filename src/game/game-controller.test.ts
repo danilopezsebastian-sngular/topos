@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIFFICULTY } from "#src/game/difficulty.ts";
 import { GameController, TICK_MS } from "#src/game/game-controller.ts";
 import { HIT_RESULT } from "#src/game/hit.ts";
+import { GAME_MODES, LIVES_MODES, TIME_MODES } from "#src/game/modes.ts";
 import { STATUS } from "#src/game/status.ts";
 
 const createHost = () =>
@@ -19,6 +20,8 @@ const createHost = () =>
 // random value of 0 always picks the first free one and 0.99 the last one.
 const FIRST_FREE_CELL = 0;
 const LAST_FREE_CELL = 0.99;
+
+const TICKS_PER_SECOND = 1000 / TICK_MS;
 
 const advanceTicks = (ticks = 1) => vi.advanceTimersByTime(TICK_MS * ticks);
 
@@ -282,6 +285,132 @@ describe("GameController", () => {
 		});
 	});
 
-	it.todo("keeps the score when resuming after a pause");
-	it.todo("ignores difficulty changes while the game is running");
+	describe("score", () => {
+		beforeEach(() => {
+			game.startGame();
+			advanceTicks();
+		});
+
+		it("adds the difficulty points for each mole hit", () => {
+			game.hit(0);
+
+			expect(game.score).toBe(DIFFICULTY.easy.points);
+		});
+
+		it("does not add points for a miss", () => {
+			game.hit(1);
+
+			expect(game.score).toBe(0);
+		});
+
+		it("keeps the score when resuming after a pause", () => {
+			game.hit(0);
+			game.pauseGame();
+			game.resumeGame();
+
+			expect(game.score).toBe(DIFFICULTY.easy.points);
+		});
+
+		it("resets the score when a new game starts", () => {
+			game.hit(0);
+			game.stopGame();
+			game.startGame();
+
+			expect(game.score).toBe(0);
+		});
+	});
+
+	describe("time mode", () => {
+		const gameTicks = TIME_MODES.time30 * TICKS_PER_SECOND;
+
+		it("counts down the remaining seconds", () => {
+			game.startGame();
+			expect(game.remainingSeconds).toBe(TIME_MODES.time30);
+
+			advanceTicks(TICKS_PER_SECOND);
+			expect(game.remainingSeconds).toBe(TIME_MODES.time30 - 1);
+		});
+
+		it("finishes when the time is over", () => {
+			game.startGame();
+
+			advanceTicks(gameTicks - 1);
+			expect(game.state).toBe(STATUS.running);
+
+			advanceTicks();
+			expect(game.state).toBe(STATUS.finished);
+			expect(game.remainingSeconds).toBe(0);
+			expect(game.moles.size).toBe(0);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it("can start a new game after finishing", () => {
+			game.startGame();
+			advanceTicks(gameTicks);
+
+			game.startGame();
+
+			expect(game.state).toBe(STATUS.running);
+			expect(game.remainingSeconds).toBe(TIME_MODES.time30);
+		});
+	});
+
+	describe("lives mode", () => {
+		beforeEach(() => {
+			game.changeGameMode(GAME_MODES.lives);
+			game.startGame();
+			advanceTicks();
+		});
+
+		it("loses a life for each mole that escapes", () => {
+			advanceTicks(game.moleLifetimeTicks);
+
+			expect(game.remainingLives).toBe(LIVES_MODES.lives3 - 1);
+		});
+
+		it("does not lose a life when the mole is hit", () => {
+			game.hit(0);
+
+			advanceTicks(game.moleLifetimeTicks);
+
+			expect(game.remainingLives).toBe(LIVES_MODES.lives3);
+		});
+
+		it("finishes when there are no lives left", () => {
+			advanceTicks(LIVES_MODES.lives3 * game.moleLifetimeTicks - 1);
+			expect(game.state).toBe(STATUS.running);
+
+			advanceTicks();
+			expect(game.remainingLives).toBe(0);
+			expect(game.state).toBe(STATUS.finished);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+
+		it("does not finish when the time of the time mode is over", () => {
+			const hitEveryMole = () => game.hit(moleCells()[0]);
+			for (let second = 0; second < TIME_MODES.time30; second++) {
+				hitEveryMole();
+				advanceTicks(TICKS_PER_SECOND);
+			}
+
+			expect(game.state).toBe(STATUS.running);
+		});
+	});
+
+	describe("settings while playing", () => {
+		it("ignores difficulty changes while the game is running", () => {
+			game.startGame();
+			game.changeDifficulty(DIFFICULTY.hard);
+
+			expect(game.difficulty).toBe(DIFFICULTY.easy);
+		});
+
+		it("ignores mode changes while the game is paused", () => {
+			game.startGame();
+			game.pauseGame();
+			game.changeGameMode(GAME_MODES.lives);
+
+			expect(game.gameMode).toBe(GAME_MODES.time);
+		});
+	});
 });

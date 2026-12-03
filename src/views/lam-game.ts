@@ -1,14 +1,19 @@
-import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
-import { consume } from "@lit/context";
-import { LitElement, css, html } from "lit";
+import { css, html, LitElement } from "lit";
 import { customElement } from "lit/decorators.js";
+import { choose } from "lit/directives/choose.js";
+import { consume } from "@lit/context";
+
 import type { LamDifficultyChangeEventType } from "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
+import type { LamGameBoardHitEventType } from "#src/components/lam-game-board/lam-game-board.ts";
+import type { LamModeChangeEventType } from "#src/components/lam-mode-selector/lam-mode-selector.ts";
 import { GameController } from "#src/game/game-controller.ts";
 import { STATUS } from "#src/game/status.ts";
+import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
+
 import "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
 import "#src/components/lam-game-board/lam-game-board.ts";
-import type { LamGameBoardHitEventType } from "#src/components/lam-game-board/lam-game-board.ts";
-import { choose } from "lit/directives/choose.js";
+import "#src/components/lam-game-status/lam-game-status.ts";
+import "#src/components/lam-mode-selector/lam-mode-selector.ts";
 
 @customElement("lam-game")
 export class LamGame extends LitElement {
@@ -46,19 +51,40 @@ export class LamGame extends LitElement {
 					html`<button @click=${() => this.game.resumeGame()}>RESUME</button>
 						<button @click=${() => this.game.stopGame()}>STOP</button>`,
 			],
+			[
+				STATUS.finished,
+				() =>
+					html`<p>GAME OVER! Final score: ${this.game.score}</p>
+						<button @click=${() => this.game.startGame()}>PLAY AGAIN</button>`,
+			],
 		])}`;
 	}
 
 	render() {
+		const isPlaying =
+			this.game.state === STATUS.running || this.game.state === STATUS.paused;
+
 		return html`<h1>Game</h1>
 			<p>Player: ${this.globalState?.playerName}</p>
+			<lam-mode-selector
+				.currentMode=${this.game.gameMode}
+				@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
+				?disabled=${isPlaying}
+			>
+			</lam-mode-selector>
 			<lam-difficulty-selector
 				@lam-difficulty-change=${(e: LamDifficultyChangeEventType) => this.game.changeDifficulty(e.detail.difficulty)}
 				.difficulty=${this.game.difficulty}
-				?disabled=${this.game.state !== STATUS.idle}
+				?disabled=${isPlaying}
 			></lam-difficulty-selector>
 			<button @click=${this.handleSwitchPlayer}>Switch Player</button>
 			${this.renderControls()}
+			<lam-game-status
+				.mode=${this.game.gameMode}
+				.score=${this.game.score}
+				.remainingSeconds=${this.game.remainingSeconds}
+				.remainingLives=${this.game.remainingLives}
+			></lam-game-status>
 			<lam-game-board
 				size=${this.game.boardSize}
 				.moles=${this.game.moles}

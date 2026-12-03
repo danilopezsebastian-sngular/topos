@@ -1,9 +1,17 @@
-import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
-import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
-import { STATUS, type StatusType } from "#src/game/status.ts";
 import { type ReactiveController, type ReactiveControllerHost } from "lit";
 
+import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
+import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
+import {
+	GAME_MODES,
+	LIVES_MODES,
+	TIME_MODES,
+	type GameModeType,
+} from "#src/game/modes.ts";
+import { STATUS, type StatusType } from "#src/game/status.ts";
+
 export const TICK_MS = 50;
+const TICKS_PER_SECOND = 1000 / TICK_MS;
 // DEBUG: the game is too fast, so we slow it down to 1000ms per tick
 // const TICK_MS = 1000;
 
@@ -26,6 +34,10 @@ export class GameController implements ReactiveController {
 	#hitCount: number = 0;
 	#lastMoleIndex: CellIndex | null = null;
 	#random: RandomFn;
+	#gameMode: GameModeType = GAME_MODES.time;
+	#score: number = 0;
+	#endsAt: UntilTick = TIME_MODES.time30 * TICKS_PER_SECOND;
+	#remainingLives: number = LIVES_MODES.lives3;
 
 	/** `random` can be replaced in tests to decide where each mole appears. */
 	constructor(host: ReactiveControllerHost, random: RandomFn = Math.random) {
@@ -66,17 +78,41 @@ export class GameController implements ReactiveController {
 		return this.moleLifetimeTicks;
 	}
 
+	get gameMode() {
+		return this.#gameMode;
+	}
+
+	get score() {
+		return this.#score;
+	}
+
+	get remainingSeconds() {
+		return Math.ceil(
+			Math.max(0, this.#endsAt - this.#tickCounter) / TICKS_PER_SECOND,
+		);
+	}
+
+	get remainingLives() {
+		return this.#remainingLives;
+	}
+
+	get #isPlaying() {
+		return this.#state === STATUS.running || this.#state === STATUS.paused;
+	}
+
 	changeDifficulty(newDifficulty: DifficultyType) {
+		if (this.#isPlaying) {
+			return;
+		}
 		this.#difficulty = newDifficulty;
 		this.#host.requestUpdate();
 	}
 
 	startGame() {
-		if (this.#state !== STATUS.idle) {
+		if (this.#isPlaying) {
 			return;
 		}
 
-		// Initial state
 		this.#tickCounter = 0;
 		this.#nextMoleAt = 0;
 		this.#hitRecoveryUntil = 0;
@@ -84,6 +120,9 @@ export class GameController implements ReactiveController {
 		this.#lastMoleIndex = null;
 		this.#moles = new Map();
 		this.#state = STATUS.running;
+		this.#score = 0;
+		this.#endsAt = TIME_MODES.time30 * TICKS_PER_SECOND;
+		this.#remainingLives = LIVES_MODES.lives3;
 
 		this.#tickTimer = setInterval(() => this.#tick(), TICK_MS);
 		this.#host.requestUpdate();
@@ -129,6 +168,7 @@ export class GameController implements ReactiveController {
 		if (isHit) {
 			this.#moles = new Map(this.#moles);
 			this.#moles.delete(index);
+			this.#score += this.#difficulty.points;
 		}
 
 		// the hits must have cooldown, whether they are successful or not, to avoid spamming the hit button
@@ -143,6 +183,14 @@ export class GameController implements ReactiveController {
 			cooldownMs: recoveryTicks * TICK_MS,
 		};
 
+		this.#host.requestUpdate();
+	}
+
+	changeGameMode(newGameMode: GameModeType) {
+		if (this.#isPlaying) {
+			return;
+		}
+		this.#gameMode = newGameMode;
 		this.#host.requestUpdate();
 	}
 
@@ -164,9 +212,37 @@ export class GameController implements ReactiveController {
 		const molesEscaped = this.#escapeMoles();
 		const hitRecovered = this.#clearRecoveredHit();
 
-		if (molesCreated || molesEscaped || hitRecovered) {
+		if (this.#gameMode === GAME_MODES.lives) {
+			this.#remainingLives = Math.max(0, this.#remainingLives - molesEscaped);
+		}
+
+		if (this.#isOver()) {
+			this.#finishGame();
+			return;
+		}
+
+		const secondChanged =
+			this.#gameMode === GAME_MODES.time &&
+			(this.#endsAt - this.#tickCounter) % TICKS_PER_SECOND === 0;
+
+		if (molesCreated || molesEscaped > 0 || hitRecovered || secondChanged) {
 			this.#host.requestUpdate();
 		}
+	}
+
+	#isOver() {
+		if (this.#gameMode === GAME_MODES.lives) {
+			return this.#remainingLives === 0;
+		}
+		return this.#tickCounter >= this.#endsAt;
+	}
+
+	#finishGame() {
+		this.#clearTickTimer();
+		this.#state = STATUS.finished;
+		this.#moles = new Map();
+		this.#lastHit = null;
+		this.#host.requestUpdate();
 	}
 
 	#clearRecoveredHit() {
@@ -178,17 +254,15 @@ export class GameController implements ReactiveController {
 	}
 
 	#escapeMoles() {
-		let molesEscaped = false;
-		this.#moles.forEach((value, index) => {
-			if (this.#tickCounter >= value) {
-				if (!molesEscaped) {
-					this.#moles = new Map(this.#moles);
-					molesEscaped = true;
-				}
-				this.#moles.delete(index);
-			}
-		});
-		return molesEscaped;
+		const escaped = [...this.#moles]
+			.filter(([, expiresAt]) => this.#tickCounter >= expiresAt)
+			.map(([index]) => index);
+		if (escaped.length === 0) {
+			return 0;
+		}
+		this.#moles = new Map(this.#moles);
+		escaped.forEach((index) => this.#moles.delete(index));
+		return escaped.length;
 	}
 
 	#createMole() {
