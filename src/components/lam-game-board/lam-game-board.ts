@@ -4,16 +4,23 @@ import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
 
-import moleHit from "#src/assets/sprites/frames/mole_6_hit.png";
-import moleHitDown from "#src/assets/sprites/frames/mole_7_hit_down.png";
+import board from "#src/assets/backgrounds/board.avif";
+import hammerCursor from "#src/assets/sprites/hammer_cursor_64.png";
+import hammerCursorStrike from "#src/assets/sprites/hammer_cursor_strike_64.png";
 import hammerStrike from "#src/assets/sprites/hammer_strike.png";
+import holeBack from "#src/assets/sprites/hole_back.png";
+import holeFront from "#src/assets/sprites/hole_front.png";
 import missSheet from "#src/assets/sprites/miss_spritesheet_5x512.png";
-import moleFull from "#src/assets/sprites/mole_5_full.png";
+import moleHit from "#src/assets/sprites/mole_hit.png";
+import mole from "#src/assets/sprites/mole.png";
 import powSheet from "#src/assets/sprites/pow_spritesheet_5x512.png";
 import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
 
 /** How long the hammer takes to come down. The rest of the cooldown it spends going back up. */
 const STRIKE_MS = 120;
+
+/** How far down the mole sprite goes to be fully hidden inside the hole. */
+const HIDDEN_OFFSET = unsafeCSS("74%");
 
 @customElement("lam-game-board")
 export class LamGameBoard extends LitElement {
@@ -23,28 +30,66 @@ export class LamGameBoard extends LitElement {
 			width: min(100cqw, 100cqh);
 		}
 
+		/* The board sprite fades into the grass at the edges. Its clear area is
+		   the central 84%, so the holes sit 8% inside each side. */
 		.board {
 			display: grid;
 			grid-template-columns: repeat(var(--board-size), 1fr);
-			gap: var(--lam-board-gap, 6px);
+			gap: var(--lam-board-gap, 2%);
+			padding: 8%;
+			background: url(${unsafeCSS(board)}) center / 100% 100% no-repeat;
 		}
 
 		.cell {
 			position: relative;
 			aspect-ratio: 1;
-			border-radius: 8px;
-			background-color: var(--lam-board-cell-color, #ddd);
 			border: 0;
 			padding: 0;
 			font: inherit;
+			background: url(${unsafeCSS(holeBack)}) center / contain no-repeat;
 			touch-action: manipulation;
 			-webkit-tap-highlight-color: transparent;
 			user-select: none;
 		}
 
+		/* The front lip of the hole, drawn over the mole so it looks like it
+		   comes out of the ground. */
+		.cell::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			z-index: 1;
+			background: url(${unsafeCSS(holeFront)}) center / contain no-repeat;
+			pointer-events: none;
+		}
+
 		.cell:focus-visible {
-			outline: 3px solid var(--lam-board-focus-color, #1e6fd9);
+			outline: 3px solid var(--lam-color-focus);
 			outline-offset: 2px;
+			border-radius: var(--lam-radius-md);
+		}
+
+		@media (hover: hover) and (pointer: fine) {
+			.cell {
+				cursor:
+					url(${unsafeCSS(hammerCursor)}) 19 61,
+					pointer;
+			}
+
+			.cell:active {
+				cursor:
+					url(${unsafeCSS(hammerCursorStrike)}) 19 61,
+					pointer;
+			}
+		}
+
+		/* The mole moves inside a box clipped at the middle of the hole
+		   (75.8% of the sprite), so the part below it is never seen. */
+		.mole {
+			position: absolute;
+			inset: 0;
+			clip-path: inset(0 0 24.2% 0);
+			pointer-events: none;
 		}
 
 		.cell img {
@@ -54,12 +99,35 @@ export class LamGameBoard extends LitElement {
 			pointer-events: none;
 		}
 
+		.mole.up img {
+			animation: mole-up 120ms ease-out;
+		}
+
+		@keyframes mole-up {
+			from {
+				transform: translateY(${HIDDEN_OFFSET});
+			}
+		}
+
+		/* The mole that was hit: dazed for the first half of the cooldown,
+		   going down for the second half. */
+		.mole.dazed img {
+			animation: mole-down calc(var(--cooldown) / 2) ease-in
+				calc(var(--cooldown) / 2) forwards;
+		}
+
+		@keyframes mole-down {
+			to {
+				transform: translateY(${HIDDEN_OFFSET});
+			}
+		}
+
 		/* Everything drawn for the last hit. It sits above the neighbouring cells
 		   (the hammer sticks out of its own cell) and never catches clicks. */
 		.fx {
 			position: absolute;
 			inset: 0;
-			z-index: 1;
+			z-index: 2;
 			pointer-events: none;
 		}
 
@@ -67,7 +135,7 @@ export class LamGameBoard extends LitElement {
 			position: absolute;
 		}
 
-		:host([paused]) .fx * {
+		:host([paused]) .cell * {
 			animation-play-state: paused;
 		}
 
@@ -159,34 +227,11 @@ export class LamGameBoard extends LitElement {
 			}
 		}
 
-		/* The mole that was hit: dazed for the first half, going down after. */
-		.dazed {
-			inset: 0;
-			animation: dazed var(--cooldown) step-end forwards;
-		}
-
-		.dazed.down {
-			opacity: 0;
-			animation-name: dazed-down;
-		}
-
-		@keyframes dazed {
-			50%,
-			to {
-				opacity: 0;
-			}
-		}
-
-		@keyframes dazed-down {
-			50% {
-				opacity: 1;
-			}
-			to {
-				opacity: 0;
-			}
-		}
-
 		@media (prefers-reduced-motion: reduce) {
+			.mole img {
+				animation: none !important;
+			}
+
 			.hammer,
 			.pow,
 			.miss {
@@ -245,24 +290,18 @@ export class LamGameBoard extends LitElement {
 
 	private renderHit(hit: HitType) {
 		const isHit = hit.result === HIT_RESULT.hit;
-		const effects = html`<div
-			class="fx"
-			style=${styleMap({ "--cooldown": `${hit.cooldownMs}ms` })}
-		>
-			${
+		const cooldown = styleMap({ "--cooldown": `${hit.cooldownMs}ms` });
+		const effects = html`${
 				isHit
-					? html`<img class="dazed" src=${moleHit} alt="" draggable="false" />
-							<img
-								class="dazed down"
-								src=${moleHitDown}
-								alt=""
-								draggable="false"
-							/>`
+					? html`<div class="mole dazed" style=${cooldown}>
+							<img src=${moleHit} alt="" draggable="false" />
+						</div>`
 					: nothing
 			}
-			<div class=${classMap({ pow: isHit, miss: !isHit })}></div>
-			<img class="hammer" src=${hammerStrike} alt="" draggable="false" />
-		</div>`;
+			<div class="fx" style=${cooldown}>
+				<div class=${classMap({ pow: isHit, miss: !isHit })}></div>
+				<img class="hammer" src=${hammerStrike} alt="" draggable="false" />
+			</div>`;
 
 		// A new id means a new hit: keyed() throws away the old elements so the
 		// animations start again, even when the same cell is hit twice in a row.
@@ -284,7 +323,9 @@ export class LamGameBoard extends LitElement {
 						>
 							${
 								this.moles?.has(i)
-									? html`<img src=${moleFull} alt="" draggable="false" />`
+									? html`<div class="mole up">
+											<img src=${mole} alt="" draggable="false" />
+										</div>`
 									: nothing
 							}
 							${
