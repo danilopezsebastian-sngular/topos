@@ -34,12 +34,18 @@ export class LamGameBoard extends LitElement {
 			position: relative;
 			aspect-ratio: 1;
 			border-radius: 8px;
-			background-color: transparent;
+			background-color: var(--lam-board-cell-color, #ddd);
+			border: 0;
 			padding: 0;
 			font: inherit;
 			touch-action: manipulation;
 			-webkit-tap-highlight-color: transparent;
 			user-select: none;
+		}
+
+		.cell:focus-visible {
+			outline: 3px solid var(--lam-board-focus-color, #1e6fd9);
+			outline-offset: 2px;
 		}
 
 		.cell img {
