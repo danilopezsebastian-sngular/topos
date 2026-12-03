@@ -1,15 +1,16 @@
-import { LitElement, css, html, nothing, unsafeCSS } from "lit";
+import { css, html, LitElement, nothing, unsafeCSS } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
-import moleFull from "#src/assets/sprites/mole_5_full.png";
+
 import moleHit from "#src/assets/sprites/frames/mole_6_hit.png";
 import moleHitDown from "#src/assets/sprites/frames/mole_7_hit_down.png";
 import hammerStrike from "#src/assets/sprites/hammer_strike.png";
-import powSheet from "#src/assets/sprites/pow_spritesheet_5x512.png";
 import missSheet from "#src/assets/sprites/miss_spritesheet_5x512.png";
+import moleFull from "#src/assets/sprites/mole_5_full.png";
+import powSheet from "#src/assets/sprites/pow_spritesheet_5x512.png";
+import { HIT_RESULT, type HitType } from "#src/game/hit.ts";
 
 /** How long the hammer takes to come down. The rest of the cooldown it spends going back up. */
 const STRIKE_MS = 120;
@@ -33,13 +34,19 @@ export class LamGameBoard extends LitElement {
 			position: relative;
 			aspect-ratio: 1;
 			border-radius: 8px;
-			background-color: var(--lam-board-cell-color, #ddd);
+			background-color: transparent;
+			padding: 0;
+			font: inherit;
+			touch-action: manipulation;
+			-webkit-tap-highlight-color: transparent;
+			user-select: none;
 		}
 
 		.cell img {
 			display: block;
 			width: 100%;
 			height: auto;
+			pointer-events: none;
 		}
 
 		/* Everything drawn for the last hit. It sits above the neighbouring cells
@@ -216,6 +223,21 @@ export class LamGameBoard extends LitElement {
 		this.dispatchEvent(customEvent);
 	}
 
+	private onPointerDown(event: PointerEvent, index: number) {
+		// Prevent the button from being focused, so the hammer doesn't get stuck
+		// on the screen when the user clicks and drags outside of the button.
+		event.preventDefault();
+		if (event.button === 0) {
+			this.cellHit(index);
+		}
+	}
+
+	private onClick(event: MouseEvent, index: number) {
+		if (event.detail === 0) {
+			this.cellHit(index);
+		}
+	}
+
 	private renderHit(hit: HitType) {
 		const isHit = hit.result === HIT_RESULT.hit;
 		const effects = html`<div
@@ -248,7 +270,13 @@ export class LamGameBoard extends LitElement {
 				${Array.from(
 					{ length: this.size * this.size },
 					(_, i) =>
-						html`<div class="cell" @click=${() => this.cellHit(i)}>
+						html`<button
+							class="cell"
+							@pointerdown=${(e: PointerEvent) => this.onPointerDown(e, i)}
+							@click=${(e: MouseEvent) => this.onClick(e, i)}
+							aria-label=${this.moles?.has(i) ? "Mole" : "Empty hole"}
+							type="button"
+						>
 							${
 								this.moles?.has(i)
 									? html`<img src=${moleFull} alt="" draggable="false" />`
@@ -259,7 +287,7 @@ export class LamGameBoard extends LitElement {
 									? this.renderHit(this.lastHit)
 									: nothing
 							}
-						</div>`,
+						</button>`,
 				)}
 			</div>
 		`;
