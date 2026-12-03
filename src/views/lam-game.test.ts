@@ -150,6 +150,24 @@ describe("lam-game", () => {
 				.toBeVisible();
 		});
 
+		it("pauses with the space key while a board cell has the focus", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+			vi.advanceTimersByTime(TICK_MS);
+			const mole = screen.getByRole("button", { name: "Mole" });
+			await expect.element(mole).toBeVisible();
+			mole.element().focus();
+
+			await userEvent.keyboard(" ");
+
+			await expect
+				.element(screen.getByRole("button", { name: "RESUME" }))
+				.toBeVisible();
+			await expect
+				.element(screen.getByText("0", { exact: true }))
+				.toBeVisible();
+		});
+
 		it("stops the game with the escape key", async () => {
 			const { screen } = renderGame();
 			await startPlaying(screen);

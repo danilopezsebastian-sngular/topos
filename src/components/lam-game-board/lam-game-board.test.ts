@@ -108,6 +108,18 @@ describe("lam-game-board", () => {
 		expect(hitIndexes()).toEqual([4]);
 	});
 
+	it("does not hit a cell with the space key", async () => {
+		const { screen, board, hitIndexes } = renderBoard({
+			moles: new Map([[4, 99]]),
+		});
+		await board.updateComplete;
+
+		screen.getByRole("button", { name: "Mole" }).element().focus();
+		await userEvent.keyboard(" ");
+
+		expect(hitIndexes()).toEqual([]);
+	});
+
 	it("draws the hammer and the POW effect on a hit", async () => {
 		const { board } = renderBoard({
 			lastHit: { id: 1, index: 4, result: HIT_RESULT.hit, cooldownMs: 500 },

@@ -282,6 +282,15 @@ export class LamGameBoard extends LitElement {
 		}
 	}
 
+	/** Cells are hit with Enter only: Space is the game's pause shortcut. A
+	 * button clicks itself with Space when the key goes up, so both keydown
+	 * and keyup are cancelled. The event still bubbles up to the game. */
+	private onSpaceKey(event: KeyboardEvent) {
+		if (event.key === " ") {
+			event.preventDefault();
+		}
+	}
+
 	private onClick(event: MouseEvent, index: number) {
 		if (event.detail === 0) {
 			this.cellHit(index);
@@ -318,6 +327,8 @@ export class LamGameBoard extends LitElement {
 							class="cell"
 							@pointerdown=${(e: PointerEvent) => this.onPointerDown(e, i)}
 							@click=${(e: MouseEvent) => this.onClick(e, i)}
+							@keydown=${this.onSpaceKey}
+							@keyup=${this.onSpaceKey}
 							aria-label=${this.moles?.has(i) ? "Mole" : "Empty hole"}
 							type="button"
 						>

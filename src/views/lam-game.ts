@@ -35,6 +35,18 @@ const isFormControl = (target: EventTarget | undefined) =>
 	FORM_CONTROLS.has(target.tagName) &&
 	!isRadio(target);
 
+const isInBoard = (event: Event) =>
+	event
+		.composedPath()
+		.some(
+			(node) => node instanceof Element && node.localName === "lam-game-board",
+		);
+
+/** Space keeps its own meaning on buttons and fields, except on the board
+ * cells, which are hit with Enter. */
+const spaceIsTaken = (event: KeyboardEvent) =>
+	isFormControl(event.composedPath()[0]) && !isInBoard(event);
+
 const spaceHint = html`<kbd aria-hidden="true">Space</kbd>`;
 const escapeHint = html`<kbd aria-hidden="true">Esc</kbd>`;
 
@@ -304,7 +316,7 @@ export class LamGame extends LitElement {
 		}
 		if (event.key === "Escape") {
 			this.handleStopShortcut();
-		} else if (event.key === " " && !isFormControl(event.composedPath()[0])) {
+		} else if (event.key === " " && !spaceIsTaken(event)) {
 			event.preventDefault();
 			this.handleSpaceShortcut();
 		}
