@@ -1,7 +1,9 @@
 import { html } from "lit";
+
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { userEvent } from "vitest/browser";
 import { render } from "vitest-browser-lit";
+import { userEvent } from "vitest/browser";
+
 import "#src/app/lam-app.ts";
 
 const BASE = import.meta.env.BASE_URL;

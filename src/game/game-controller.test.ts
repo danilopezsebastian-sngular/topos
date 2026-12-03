@@ -1,5 +1,7 @@
 import type { ReactiveControllerHost } from "lit";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { DIFFICULTY } from "#src/game/difficulty.ts";
 import { GameController, TICK_MS } from "#src/game/game-controller.ts";
 import { HIT_RESULT } from "#src/game/hit.ts";

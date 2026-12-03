@@ -1,6 +1,7 @@
-import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
-import { LitElement, css, html, nothing } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
+
+import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
 
 @customElement("lam-difficulty-selector")
 export class LamDifficultySelector extends LitElement {

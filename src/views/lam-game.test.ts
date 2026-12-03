@@ -1,7 +1,10 @@
 import { html } from "lit";
+
 import { describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
+
 import { renderWithGlobalState } from "#src/test/render-with-global-state.ts";
+
 import "#src/views/lam-game.ts";
 
 describe("lam-game", () => {
