@@ -2,6 +2,7 @@ import { css, html, LitElement } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import {
+	GAME_MODE_LABELS,
 	GAME_MODES,
 	LIVES_MODES,
 	TIME_MODES,
@@ -77,7 +78,7 @@ export class LamModeSelector extends LitElement {
 									type="radio"
 									name="game-mode"
 									?checked=${this.currentMode === mode}
-								/>${mode}</label
+								/>${GAME_MODE_LABELS[mode]}</label
 							>`,
 					)}
 				</div>

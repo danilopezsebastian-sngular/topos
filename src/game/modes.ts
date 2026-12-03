@@ -5,6 +5,11 @@ export const GAME_MODES = {
 
 export type GameModeType = (typeof GAME_MODES)[keyof typeof GAME_MODES];
 
+export const GAME_MODE_LABELS: Record<GameModeType, string> = {
+	time: "Time",
+	lives: "Lives",
+};
+
 export const TIME_MODES = {
 	time30: 30,
 	time60: 60,
