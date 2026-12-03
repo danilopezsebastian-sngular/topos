@@ -18,6 +18,15 @@ export class AppRouter {
 			{
 				path: `${import.meta.env.BASE_URL}${ROUTES.home}`,
 				render: () => html`<lam-home></lam-home>`,
+				// A saved player goes straight to the game. The installed app
+				// always opens at start_url, which is home.
+				enter: async () => {
+					if (hasPlayer()) {
+						await this.navigate(ROUTES.game, { replace: true });
+						return false;
+					}
+					return true;
+				},
 			},
 			{
 				path: `${import.meta.env.BASE_URL}${ROUTES.game}`,

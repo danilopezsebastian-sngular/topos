@@ -66,7 +66,7 @@ describe("lam-app", () => {
 		expect(localStorage.getItem(STORAGE_KEY)).toBe("Dani");
 	});
 
-	it("goes back to home with the browser back button", async () => {
+	it("stays in the game with the browser back button", async () => {
 		const screen = renderAppAt(BASE);
 
 		await userEvent.type(screen.getByPlaceholder("Name"), "Dani");
@@ -75,7 +75,19 @@ describe("lam-app", () => {
 
 		history.back();
 
-		await expect.element(homeHeading(screen)).toBeVisible();
+		// Home sends a saved player back to the game.
+		await expect.poll(() => location.pathname).toBe(GAME);
+		await expect.element(gameHeading(screen)).toBeVisible();
+	});
+
+	it("skips home when a player is saved", async () => {
+		localStorage.setItem(STORAGE_KEY, "Dani");
+
+		const screen = renderAppAt(BASE);
+
+		await expect.element(gameHeading(screen)).toBeVisible();
+		await expect.element(screen.getByText("Player: Dani")).toBeVisible();
+		expect(location.pathname).toBe(GAME);
 	});
 
 	it("restores the saved player after a reload", async () => {
