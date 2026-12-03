@@ -36,6 +36,9 @@ export const buttonStyles = css`
 	button:focus-visible {
 		outline: 3px solid var(--lam-color-focus);
 		outline-offset: 3px;
+		box-shadow:
+			0 0 0 3px var(--lam-color-focus-halo),
+			var(--lam-shadow-raised);
 	}
 
 	button.small {
@@ -68,6 +71,7 @@ export const formStyles = css`
 	input[type="text"]:focus-visible {
 		outline: 3px solid var(--lam-color-focus);
 		outline-offset: 2px;
+		box-shadow: 0 0 0 2px var(--lam-color-focus-halo);
 	}
 
 	fieldset {
@@ -128,6 +132,15 @@ export const formStyles = css`
 	label:has(input[type="radio"]:focus-visible) {
 		outline: 3px solid var(--lam-color-focus);
 		outline-offset: 2px;
+		box-shadow:
+			0 0 0 2px var(--lam-color-focus-halo),
+			0 3px 0 var(--lam-color-outline);
+	}
+
+	label:has(input[type="radio"]:checked:focus-visible) {
+		box-shadow:
+			0 0 0 2px var(--lam-color-focus-halo),
+			0 1px 0 var(--lam-color-outline);
 	}
 
 	input[type="radio"] {

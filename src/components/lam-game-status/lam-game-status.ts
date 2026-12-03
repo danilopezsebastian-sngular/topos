@@ -36,7 +36,8 @@ export class LamGameStatus extends LitElement {
 			color: var(--lam-color-surface);
 			text-shadow:
 				0 2px 0 var(--lam-color-outline),
-				0 0 3px var(--lam-color-outline);
+				0 0 2px var(--lam-color-outline),
+				0 0 4px var(--lam-color-outline);
 		}
 
 		/* Big numbers, drawn like the PAUSED and GAME OVER titles. */

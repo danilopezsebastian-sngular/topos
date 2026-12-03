@@ -280,7 +280,6 @@ export class LamGame extends LitElement {
 				font-size: 0.7em;
 				border: 1px solid currentColor;
 				border-radius: var(--lam-radius-sm);
-				opacity: 0.8;
 			}
 
 			@media (hover: hover) and (pointer: fine) {

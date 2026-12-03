@@ -12,7 +12,11 @@
 	--lam-color-grass: #5a9e3f;
 	--lam-color-grass-dark: #3d7a2a;
 	--lam-color-wood: #8b5a2b;
-	--lam-color-focus: #1e6fd9;
+	/* Two-tone focus ring: a dark outline around a white halo. No single
+	   colour reaches 3:1 against the grass, the board, the dimmed screen and
+	   the cream panels, but one of these two always does. */
+	--lam-color-focus: #2e1a0e;
+	--lam-color-focus-halo: #ffffff;
 
 	--lam-font-family:
 		ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system,

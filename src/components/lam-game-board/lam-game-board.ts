@@ -67,6 +67,7 @@ export class LamGameBoard extends LitElement {
 			outline: 3px solid var(--lam-color-focus);
 			outline-offset: 2px;
 			border-radius: var(--lam-radius-md);
+			box-shadow: 0 0 0 2px var(--lam-color-focus-halo);
 		}
 
 		@media (hover: hover) and (pointer: fine) {
