@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DIFFICULTY } from "#src/game/difficulty.ts";
 import {
-	COUNTDOWN_SECONDS,
+	COUNTDOWN_MS,
+	COUNTDOWN_STEP_MS,
+	COUNTDOWN_STEPS,
 	GameController,
 	HIT_VIBRATION_MS,
 	TICK_MS,
@@ -39,7 +41,7 @@ describe("GameController", () => {
 	const moleCells = () => [...game.moles.keys()];
 	const startPlaying = () => {
 		game.startGame();
-		advanceTicks(COUNTDOWN_SECONDS * TICKS_PER_SECOND);
+		vi.advanceTimersByTime(COUNTDOWN_MS);
 	};
 
 	beforeEach(() => {
@@ -421,16 +423,16 @@ describe("GameController", () => {
 	});
 
 	describe("countdown", () => {
-		const countdownTicks = COUNTDOWN_SECONDS * TICKS_PER_SECOND;
+		const countdownTicks = COUNTDOWN_MS / TICK_MS;
 
 		it("counts down before the game starts", () => {
 			game.startGame();
 
 			expect(game.state).toBe(STATUS.countdown);
-			expect(game.countdownSeconds).toBe(COUNTDOWN_SECONDS);
+			expect(game.countdownStep).toBe(COUNTDOWN_STEPS);
 
-			advanceTicks(TICKS_PER_SECOND);
-			expect(game.countdownSeconds).toBe(COUNTDOWN_SECONDS - 1);
+			vi.advanceTimersByTime(COUNTDOWN_STEP_MS);
+			expect(game.countdownStep).toBe(COUNTDOWN_STEPS - 1);
 		});
 
 		it("shows no moles until the countdown is over", () => {

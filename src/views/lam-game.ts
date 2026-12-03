@@ -12,7 +12,10 @@ import type {
 	LamModeChangeEventType,
 	LamTimeLimitChangeEventType,
 } from "#src/components/lam-mode-selector/lam-mode-selector.ts";
-import { GameController } from "#src/game/game-controller.ts";
+import {
+	COUNTDOWN_STEP_MS,
+	GameController,
+} from "#src/game/game-controller.ts";
 import { STATUS } from "#src/game/status.ts";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
 import { buttonStyles } from "#src/styles/shared.ts";
@@ -228,7 +231,7 @@ export class LamGame extends LitElement {
 
 			.countdown {
 				font-size: clamp(8rem, 40vw, 12rem);
-				animation: beat 1s ease-out;
+				animation: beat ${COUNTDOWN_STEP_MS}ms ease-out;
 			}
 
 			@keyframes fade-in {
@@ -376,8 +379,8 @@ export class LamGame extends LitElement {
 			// plays again for each number.
 			return html`<div class="overlay" role="status">
 				${keyed(
-					this.game.countdownSeconds,
-					html`<p class="countdown">${this.game.countdownSeconds}</p>`,
+					this.game.countdownStep,
+					html`<p class="countdown">${this.game.countdownStep}</p>`,
 				)}
 			</div>`;
 		}

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { userEvent } from "vitest/browser";
 
 import {
-	COUNTDOWN_SECONDS,
+	COUNTDOWN_MS,
+	COUNTDOWN_STEPS,
 	HIT_VIBRATION_MS,
 	TICK_MS,
 } from "#src/game/game-controller.ts";
@@ -20,7 +21,7 @@ const startPlaying = async (
 	screen: ReturnType<typeof renderGame>["screen"],
 ) => {
 	await userEvent.click(screen.getByRole("button", { name: "START!" }));
-	vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+	vi.advanceTimersByTime(COUNTDOWN_MS);
 };
 
 describe("lam-game", () => {
@@ -57,12 +58,12 @@ describe("lam-game", () => {
 
 			await expect
 				.element(screen.getByRole("status"))
-				.toHaveTextContent(String(COUNTDOWN_SECONDS));
+				.toHaveTextContent(String(COUNTDOWN_STEPS));
 			await expect
 				.element(screen.getByRole("button", { name: "PAUSE" }))
 				.not.toBeInTheDocument();
 
-			vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+			vi.advanceTimersByTime(COUNTDOWN_MS);
 
 			await expect
 				.element(screen.getByRole("button", { name: "PAUSE" }))
@@ -134,10 +135,10 @@ describe("lam-game", () => {
 
 			await userEvent.keyboard(" ");
 			await expect
-				.element(screen.getByText(String(COUNTDOWN_SECONDS), { exact: true }))
+				.element(screen.getByText(String(COUNTDOWN_STEPS), { exact: true }))
 				.toBeVisible();
 
-			vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+			vi.advanceTimersByTime(COUNTDOWN_MS);
 			await userEvent.keyboard(" ");
 			await expect
 				.element(screen.getByRole("button", { name: "RESUME" }))
