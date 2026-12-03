@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { choose } from "lit/directives/choose.js";
+import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { consume } from "@lit/context";
 
@@ -68,6 +69,8 @@ export class LamGame extends LitElement {
 			}
 
 			.top-bar {
+				position: relative;
+				z-index: 2;
 				display: flex;
 				align-items: center;
 				justify-content: space-between;
@@ -93,12 +96,45 @@ export class LamGame extends LitElement {
 			}
 
 			.board-area {
-				position: relative;
 				flex: 1;
 				min-height: 0;
 				container-type: size;
 				display: grid;
 				place-items: center;
+			}
+
+			/* The status sits right on top of the board, with the same width,
+			   and both are as big as the area lets them be. */
+			.stage {
+				--hud-height: 3.75rem;
+				position: relative;
+				display: grid;
+				grid-template-rows: var(--hud-height) auto;
+				width: min(100cqw, 100cqh - var(--hud-height));
+			}
+
+			lam-game-board {
+				width: 100%;
+				transition: filter 300ms ease-out;
+			}
+
+			/* With the menu open the board area goes above the overlay, so the
+			   menu can be used, and the board is darkened with a filter
+			   instead. A second translucent layer over the board would darken
+			   the grass behind its soft edges twice. */
+			.board-area.menu-open {
+				position: relative;
+				z-index: 2;
+			}
+
+			.board-area.menu-open lam-game-board {
+				filter: brightness(0.5);
+			}
+
+			/* The menu covers the status too: it needs the room on small
+			   screens, and it shows the final score itself. */
+			.board-area.menu-open lam-game-status {
+				visibility: hidden;
 			}
 
 			.controls {
@@ -112,17 +148,14 @@ export class LamGame extends LitElement {
 				min-height: 3rem;
 			}
 
-			/* Covers the whole screen while paused or counting down. The controls
-			   sit above it, so RESUME and STOP can still be used. */
-			.overlay,
-			.menu {
-				background-color: rgb(46 26 14 / 0.55);
-			}
-
+			/* Dims the whole screen while paused, counting down or showing the
+			   menu. The top bar and the controls sit above it, so their buttons
+			   can still be used. */
 			.overlay {
 				position: fixed;
 				inset: 0;
 				z-index: 1;
+				background-color: rgb(46 26 14 / 0.55);
 				display: grid;
 				place-items: center;
 				animation: fade-in 150ms ease-out;
@@ -140,8 +173,9 @@ export class LamGame extends LitElement {
 			}
 
 			/* The menu shown over the board before and after a game: the settings,
-			   and the final score once a game is over. Drawing it over the board
-			   keeps the board in the same place whether it is shown or not.
+			   and the final score once a game is over. Drawing it over the status
+			   and the board keeps the board in the same place whether it is
+			   shown or not.
 			   The z-index puts it above the hole lips and hit effects of the
 			   board (1 and 2). */
 			.menu {
@@ -149,26 +183,22 @@ export class LamGame extends LitElement {
 				inset: 0;
 				z-index: 3;
 				box-sizing: border-box;
-				width: min(100cqw, 100cqh);
-				height: min(100cqw, 100cqh);
-				margin: auto;
-				padding: var(--lam-space-3);
+				padding: var(--lam-space-2);
 				overflow-y: auto;
-				border-radius: var(--lam-radius-lg);
 				display: grid;
-				align-content: center;
-				gap: var(--lam-space-3);
+				align-content: safe center;
+				gap: var(--lam-space-2);
 				text-align: center;
 				animation: fade-in 300ms ease-out;
 			}
 
 			.game-over {
 				display: grid;
-				gap: var(--lam-space-3);
+				gap: var(--lam-space-2);
 			}
 
 			.menu .title {
-				font-size: clamp(2.5rem, 13vw, 4rem);
+				font-size: clamp(2.25rem, 11vw, 3.5rem);
 				animation: drop-in 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
 			}
 
@@ -351,7 +381,7 @@ export class LamGame extends LitElement {
 				)}
 			</div>`;
 		}
-		return nothing;
+		return this.isPlaying ? nothing : html`<div class="overlay"></div>`;
 	}
 
 	renderControls() {
@@ -420,21 +450,26 @@ export class LamGame extends LitElement {
 					Switch Player
 				</button>
 			</div>
-			<lam-game-status
-				.mode=${this.game.gameMode}
-				.score=${this.game.score}
-				.remainingSeconds=${this.game.remainingSeconds}
-				.remainingLives=${this.game.remainingLives}
-			></lam-game-status>
-			<div class="board-area">
-				<lam-game-board
-					size=${this.game.boardSize}
-					.moles=${this.game.moles}
-					.lastHit=${this.game.lastHit}
-					?paused=${this.game.state === STATUS.paused}
-					@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
-				></lam-game-board>
-				${this.isPlaying ? nothing : this.renderMenu()}
+			<div
+				class=${classMap({ "board-area": true, "menu-open": !this.isPlaying })}
+			>
+				<div class="stage">
+					<lam-game-status
+						.mode=${this.game.gameMode}
+						.score=${this.game.score}
+						.remainingSeconds=${this.game.remainingSeconds}
+						.remainingLives=${this.game.remainingLives}
+						.maxLives=${this.game.maxLives}
+					></lam-game-status>
+					<lam-game-board
+						size=${this.game.boardSize}
+						.moles=${this.game.moles}
+						.lastHit=${this.game.lastHit}
+						?paused=${this.game.state === STATUS.paused}
+						@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
+					></lam-game-board>
+					${this.isPlaying ? nothing : this.renderMenu()}
+				</div>
 			</div>
 			${this.renderOverlay()}
 			<div class="controls">${this.renderControls()}</div>

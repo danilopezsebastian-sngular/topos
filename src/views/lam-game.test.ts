@@ -110,7 +110,9 @@ describe("lam-game", () => {
 
 			await userEvent.click(screen.getByRole("button", { name: "Mole" }));
 
-			await expect.element(screen.getByText("Score: 10")).toBeVisible();
+			await expect
+				.element(screen.getByText("10", { exact: true }))
+				.toBeVisible();
 			expect(vibrate).toHaveBeenCalledExactlyOnceWith(HIT_VIBRATION_MS);
 		});
 

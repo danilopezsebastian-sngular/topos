@@ -14,6 +14,7 @@ const renderStatus = (mode: GameModeType) =>
 			.score=${40}
 			.remainingSeconds=${25}
 			.remainingLives=${2}
+			.maxLives=${3}
 		></lam-game-status>`,
 	);
 
@@ -21,17 +22,21 @@ describe("lam-game-status", () => {
 	it("shows the remaining time and the score in time mode", async () => {
 		const screen = renderStatus(GAME_MODES.time);
 
-		await expect.element(screen.getByText("Time: 25s")).toBeVisible();
-		await expect.element(screen.getByText("Score: 40")).toBeVisible();
-		await expect.element(screen.getByText(/Lives/)).not.toBeInTheDocument();
+		await expect.element(screen.getByText("Time")).toBeVisible();
+		await expect.element(screen.getByText("25s")).toBeVisible();
+		await expect.element(screen.getByText("Score")).toBeVisible();
+		await expect.element(screen.getByText("40")).toBeVisible();
+		await expect.element(screen.getByText("Lives")).not.toBeInTheDocument();
 	});
 
 	it("shows the remaining lives and the score in lives mode", async () => {
 		const screen = renderStatus(GAME_MODES.lives);
 
-		await expect.element(screen.getByText("Lives: 2")).toBeVisible();
-		await expect.element(screen.getByText("Score: 40")).toBeVisible();
-		await expect.element(screen.getByText(/Time/)).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole("img", { name: "2 of 3 lives left" }))
+			.toBeVisible();
+		await expect.element(screen.getByText("40")).toBeVisible();
+		await expect.element(screen.getByText("Time")).not.toBeInTheDocument();
 	});
 
 	it("shows the points won when the score goes up", async () => {
@@ -41,7 +46,7 @@ describe("lam-game-status", () => {
 
 		status.score = 50;
 
-		await expect.element(screen.getByText("Score: 50")).toBeVisible();
+		await expect.element(screen.getByText("50")).toBeVisible();
 		await expect.element(screen.getByText("+10")).toBeInTheDocument();
 	});
 });
