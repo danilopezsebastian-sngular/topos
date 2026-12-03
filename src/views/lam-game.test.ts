@@ -56,8 +56,8 @@ describe("lam-game", () => {
 			await userEvent.click(screen.getByRole("button", { name: "START!" }));
 
 			await expect
-				.element(screen.getByText(String(COUNTDOWN_SECONDS), { exact: true }))
-				.toBeVisible();
+				.element(screen.getByRole("status"))
+				.toHaveTextContent(String(COUNTDOWN_SECONDS));
 			await expect
 				.element(screen.getByRole("button", { name: "PAUSE" }))
 				.not.toBeInTheDocument();
@@ -67,6 +67,21 @@ describe("lam-game", () => {
 			await expect
 				.element(screen.getByRole("button", { name: "PAUSE" }))
 				.toBeVisible();
+		});
+
+		it("shows a paused overlay while the game is paused", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+
+			await userEvent.click(screen.getByRole("button", { name: "PAUSE" }));
+
+			await expect
+				.element(screen.getByRole("status"))
+				.toHaveTextContent("PAUSED");
+
+			await userEvent.click(screen.getByRole("button", { name: "RESUME" }));
+
+			await expect.element(screen.getByText("PAUSED")).not.toBeInTheDocument();
 		});
 
 		it("hides the settings while playing", async () => {

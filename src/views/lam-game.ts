@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement } from "lit/decorators.js";
 import { choose } from "lit/directives/choose.js";
+import { keyed } from "lit/directives/keyed.js";
 import { consume } from "@lit/context";
 
 import type { LamDifficultyChangeEventType } from "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
@@ -99,6 +100,8 @@ export class LamGame extends LitElement {
 			}
 
 			.controls {
+				position: relative;
+				z-index: 2;
 				display: flex;
 				flex-wrap: wrap;
 				align-items: center;
@@ -116,9 +119,60 @@ export class LamGame extends LitElement {
 				border-radius: var(--lam-radius-md);
 			}
 
-			.countdown {
-				font-size: 2.5rem;
+			/* Covers the whole screen while paused or counting down. The controls
+			   sit above it, so RESUME and STOP can still be used. */
+			.overlay {
+				position: fixed;
+				inset: 0;
+				z-index: 1;
+				display: grid;
+				place-items: center;
+				background-color: rgb(46 26 14 / 0.55);
+				animation: fade-in 150ms ease-out;
+			}
+
+			.overlay p {
+				margin: 0;
+				font-weight: 900;
 				line-height: 1;
+				color: var(--lam-color-accent);
+				-webkit-text-stroke: 3px var(--lam-color-outline);
+				paint-order: stroke fill;
+				text-shadow: 0 6px 0 var(--lam-color-outline);
+			}
+
+			.paused {
+				font-size: clamp(3rem, 15vw, 5rem);
+				letter-spacing: 0.05em;
+			}
+
+			.countdown {
+				font-size: clamp(8rem, 40vw, 12rem);
+				animation: beat 1s ease-out;
+			}
+
+			@keyframes fade-in {
+				from {
+					opacity: 0;
+				}
+			}
+
+			@keyframes beat {
+				from {
+					opacity: 0;
+					transform: scale(1.6);
+				}
+				20% {
+					opacity: 1;
+					transform: scale(1);
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.overlay,
+				.countdown {
+					animation: none;
+				}
 			}
 
 			kbd {
@@ -202,6 +256,25 @@ export class LamGame extends LitElement {
 		);
 	}
 
+	renderOverlay() {
+		if (this.game.state === STATUS.paused) {
+			return html`<div class="overlay" role="status">
+				<p class="paused">PAUSED</p>
+			</div>`;
+		}
+		if (this.game.state === STATUS.countdown) {
+			// keyed() creates a new <p> every second, so the beat animation
+			// plays again for each number.
+			return html`<div class="overlay" role="status">
+				${keyed(
+					this.game.countdownSeconds,
+					html`<p class="countdown">${this.game.countdownSeconds}</p>`,
+				)}
+			</div>`;
+		}
+		return nothing;
+	}
+
 	renderControls() {
 		const stopButton = html`<button
 			class="secondary"
@@ -222,12 +295,7 @@ export class LamGame extends LitElement {
 						START!${spaceHint}
 					</button>`,
 			],
-			[
-				STATUS.countdown,
-				() =>
-					html`<p class="countdown">${this.game.countdownSeconds}</p>
-						${stopButton}`,
-			],
+			[STATUS.countdown, () => stopButton],
 			[
 				STATUS.running,
 				() =>
@@ -307,6 +375,7 @@ export class LamGame extends LitElement {
 					@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
 				></lam-game-board>
 			</div>
+			${this.renderOverlay()}
 			<div class="controls">${this.renderControls()}</div>
 		</div>`;
 	}
