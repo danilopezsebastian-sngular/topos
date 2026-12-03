@@ -6,6 +6,7 @@ import { DIFFICULTY } from "#src/game/difficulty.ts";
 import {
 	COUNTDOWN_SECONDS,
 	GameController,
+	HIT_VIBRATION_MS,
 	TICK_MS,
 } from "#src/game/game-controller.ts";
 import { HIT_RESULT } from "#src/game/hit.ts";
@@ -33,6 +34,7 @@ describe("GameController", () => {
 	let host: ReturnType<typeof createHost>;
 	let game: GameController;
 	let random: ReturnType<typeof vi.fn<() => number>>;
+	let vibrate: ReturnType<typeof vi.fn<(ms: number) => void>>;
 
 	const moleCells = () => [...game.moles.keys()];
 	const startPlaying = () => {
@@ -44,7 +46,8 @@ describe("GameController", () => {
 		vi.useFakeTimers();
 		host = createHost();
 		random = vi.fn(() => FIRST_FREE_CELL);
-		game = new GameController(host, random);
+		vibrate = vi.fn();
+		game = new GameController(host, { random, vibrate });
 	});
 
 	afterEach(() => {
@@ -303,6 +306,18 @@ describe("GameController", () => {
 			game.hit(0);
 
 			expect(game.score).toBe(DIFFICULTY.easy.points);
+		});
+
+		it("vibrates when a mole is hit", () => {
+			game.hit(0);
+
+			expect(vibrate).toHaveBeenCalledExactlyOnceWith(HIT_VIBRATION_MS);
+		});
+
+		it("does not vibrate on a miss", () => {
+			game.hit(1);
+
+			expect(vibrate).not.toHaveBeenCalled();
 		});
 
 		it("does not add points for a miss", () => {

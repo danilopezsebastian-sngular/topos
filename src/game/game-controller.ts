@@ -15,11 +15,19 @@ import { STATUS, type StatusType } from "#src/game/status.ts";
 export const TICK_MS = 50;
 const TICKS_PER_SECOND = 1000 / TICK_MS;
 export const COUNTDOWN_SECONDS = 3;
+export const HIT_VIBRATION_MS = 50;
 
 type CellIndex = number;
 type UntilTick = number;
 /** Returns a number in [0, 1), like Math.random. */
 type RandomFn = () => number;
+type VibrateFn = (ms: number) => void;
+
+const vibrateDevice: VibrateFn = (ms) => {
+	if ("vibrate" in navigator) {
+		navigator.vibrate(ms);
+	}
+};
 
 export class GameController implements ReactiveController {
 	#host: ReactiveControllerHost;
@@ -35,6 +43,7 @@ export class GameController implements ReactiveController {
 	#hitCount: number = 0;
 	#lastMoleIndex: CellIndex | null = null;
 	#random: RandomFn;
+	#vibrate: VibrateFn;
 	#gameMode: GameModeType = GAME_MODES.time;
 	#timeLimit: TimeModeType = TIME_MODES.time30;
 	#maxLives: LivesModeType = LIVES_MODES.lives3;
@@ -43,10 +52,17 @@ export class GameController implements ReactiveController {
 	#endsAt: UntilTick = this.#timeLimit * TICKS_PER_SECOND;
 	#remainingLives: number = this.#maxLives;
 
-	/** `random` can be replaced in tests to decide where each mole appears. */
-	constructor(host: ReactiveControllerHost, random: RandomFn = Math.random) {
+	/** `random` and `vibrate` can be replaced in tests. */
+	constructor(
+		host: ReactiveControllerHost,
+		{
+			random = Math.random,
+			vibrate = vibrateDevice,
+		}: { random?: RandomFn; vibrate?: VibrateFn } = {},
+	) {
 		this.#host = host;
 		this.#random = random;
+		this.#vibrate = vibrate;
 		host.addController(this);
 	}
 
@@ -188,6 +204,7 @@ export class GameController implements ReactiveController {
 			this.#moles = new Map(this.#moles);
 			this.#moles.delete(index);
 			this.#score += this.#difficulty.points;
+			this.#vibrate(HIT_VIBRATION_MS);
 		}
 
 		// the hits must have cooldown, whether they are successful or not, to avoid spamming the hit button
