@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing, unsafeCSS } from "lit";
-import { customElement, property } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import { styleMap } from "lit/directives/style-map.js";
@@ -264,6 +264,15 @@ export class LamGameBoard extends LitElement {
 	@property({ type: Boolean, reflect: true })
 	paused = false;
 
+	/** The only cell reachable with Tab ("roving tabindex"): the board is a
+	 * single tab stop, and the arrow keys move between its cells. */
+	@state()
+	private activeIndex = 0;
+
+	willUpdate() {
+		this.activeIndex = Math.min(this.activeIndex, this.size * this.size - 1);
+	}
+
 	private cellHit(index: number) {
 		const customEvent = new CustomEvent("lam-game-board-hit", {
 			detail: { index },
@@ -285,9 +294,42 @@ export class LamGameBoard extends LitElement {
 	/** Cells are hit with Enter only: Space is the game's pause shortcut. A
 	 * button clicks itself with Space when the key goes up, so both keydown
 	 * and keyup are cancelled. The event still bubbles up to the game. */
-	private onSpaceKey(event: KeyboardEvent) {
+	private onKeyUp(event: KeyboardEvent) {
 		if (event.key === " ") {
 			event.preventDefault();
+		}
+	}
+
+	private onKeyDown(event: KeyboardEvent, index: number) {
+		if (event.key === " ") {
+			event.preventDefault();
+			return;
+		}
+		const next = this.neighbour(index, event.key);
+		if (next === null) {
+			return;
+		}
+		event.preventDefault();
+		this.activeIndex = next;
+		this.renderRoot.querySelectorAll<HTMLElement>(".cell")[next]?.focus();
+	}
+
+	/** The cell next to `index` in the arrow's direction, staying inside the board. */
+	private neighbour(index: number, key: string) {
+		const row = Math.floor(index / this.size);
+		const column = index % this.size;
+		const last = this.size - 1;
+		switch (key) {
+			case "ArrowUp":
+				return row > 0 ? index - this.size : index;
+			case "ArrowDown":
+				return row < last ? index + this.size : index;
+			case "ArrowLeft":
+				return column > 0 ? index - 1 : index;
+			case "ArrowRight":
+				return column < last ? index + 1 : index;
+			default:
+				return null;
 		}
 	}
 
@@ -319,7 +361,12 @@ export class LamGameBoard extends LitElement {
 
 	render() {
 		return html`
-			<div class="board" style=${styleMap({ "--board-size": this.size })}>
+			<div
+				class="board"
+				role="group"
+				aria-label="Board"
+				style=${styleMap({ "--board-size": this.size })}
+			>
 				${Array.from(
 					{ length: this.size * this.size },
 					(_, i) =>
@@ -327,8 +374,10 @@ export class LamGameBoard extends LitElement {
 							class="cell"
 							@pointerdown=${(e: PointerEvent) => this.onPointerDown(e, i)}
 							@click=${(e: MouseEvent) => this.onClick(e, i)}
-							@keydown=${this.onSpaceKey}
-							@keyup=${this.onSpaceKey}
+							@keydown=${(e: KeyboardEvent) => this.onKeyDown(e, i)}
+							@keyup=${this.onKeyUp}
+							@focus=${() => (this.activeIndex = i)}
+							tabindex=${i === this.activeIndex ? 0 : -1}
 							aria-label=${this.moles?.has(i) ? "Mole" : "Empty hole"}
 							type="button"
 						>
