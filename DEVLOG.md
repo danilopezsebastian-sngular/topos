@@ -8,6 +8,7 @@ A chronological record of how this project was built: what was done in each phas
 - [Phase 1: Lit basics](#phase-1-lit-basics)
 - [Phase 2: Tooling and deploy](#phase-2-tooling-and-deploy)
 - [Phase 3: Routing and player state](#phase-3-routing-and-player-state)
+- [Phase 4: The game](#phase-4-the-game)
 
 ## Key decisions
 
@@ -40,6 +41,21 @@ A chronological record of how this project was built: what was done in each phas
 | `Type` suffix on type aliases                           | Types and values are easy to tell apart at a glance                                       | 3     |
 | Views tested with a fake context provider               | No router or `lam-app` needed to test a view                                              | 3     |
 | `#src/` imports enforced by lint                        | Consistency without relying on memory; VS Code auto-imports use the alias too             | 3     |
+| Game logic in a Reactive Controller                     | Plain class with no DOM, testable with a fake host and fake timers                        | 4     |
+| One fixed 50 ms tick loop, deadlines counted in ticks   | One timer to start, pause and clear; 1000/750/500 ms map exactly to 20/15/10 ticks        | 4     |
+| Configs as `as const` maps next to their domain         | Difficulty, modes and status follow the same pattern as the routes                        | 4     |
+| `#private` fields in plain classes and controllers      | Real runtime privacy; `erasableSyntaxOnly` stays on, so no parameter properties or enums  | 4     |
+| Score lives in the controller                           | It changes often; the global context would re-render every consumer                       | 4     |
+| Time mode (30/60/90 s) and lives mode (3/5/10)          | The statement doesn't say when a game ends; both are easy to compare                      | 4     |
+| 3 second countdown before playing                       | Gives the player time to get ready; it doesn't use game time                              | 4     |
+| Selectors locked while playing                          | A game's score belongs to one difficulty and mode                                         | 4     |
+| Cooldown after every hit, longer after a miss           | No spamming; the hammer animation shows how long it lasts                                 | 4     |
+| A mole never appears where the previous one was         | It always looks like it moved; picked among the free cells                                | 4     |
+| Random function and vibration injected                  | Deterministic tests without patching globals                                              | 4     |
+| Cells are `<button>`s that hit on `pointerdown`         | Hits count on touch, even if the mole leaves before release; keyboard still works         | 4     |
+| Vibration only where `navigator.vibrate` exists         | Android buzzes on a hit, iOS keeps working                                                | 4     |
+| Sprites imported from `src/assets`, sources kept out    | Vite hashes what is used; generators and heavy originals don't bloat the repo             | 4     |
+| Imports sorted by a Prettier plugin                     | Consistent order without relying on memory                                                | 4     |
 
 ## Phase 0: Project setup
 
@@ -108,3 +124,17 @@ Two `this` bugs on the way. Passing a method around loses its `this`, so `naviga
 On the testing side, `lam-app` is tested end to end: redirects, the guard, the back button and persistence. The views get a fake context provider with mocked actions, so they're tested without the router. Since tests run in a real page, URL and `localStorage` get reset between them.
 
 **What I learned:** Lit gives you the building blocks (controllers, context) more than ready-made solutions, so some glue is on you. And the `this` binding issues from React class components are back.
+
+## Phase 4: The game
+
+_2026-12-03 · [PR #4](https://github.com/danilopezsebastian-sngular/topos/pull/4) · [snapshot](https://github.com/danilopezsebastian-sngular/topos/tree/phase-4)_
+
+Lit-a-mole is finally a game. You pick a mode and a difficulty, press start, get a 3 second countdown, and moles start popping out of a board while a panel shows the score and the time or lives left.
+
+All the game logic lives in a **Reactive Controller**, `GameController`, which is the closest thing Lit has to a custom hook: a plain class that hooks into the host's lifecycle and calls `requestUpdate()` when something changes. It owns no DOM, so the view just reads its getters and the components below only get properties and send events. My first version used one `setTimeout` per mole and it fell apart quickly: timers deleting new moles, pause stacking intervals. I replaced it with a single 50 ms **tick loop**, where everything is a deadline in ticks (when the next mole comes out, when it escapes, when the cooldown ends, when the game ends). Pausing is just clearing the interval, and the tests advance fake timers tick by tick. The difficulty intervals (1000, 750 and 500 ms) are exact multiples of the tick, which is not a coincidence.
+
+There are two ways to play. In **time mode** the game lasts 30, 60 or 90 seconds. In **lives mode** you start with 3, 5 or 10 lives and each escaped mole costs one. Every hit adds the difficulty's points and vibrates the phone where the API exists, so Android buzzes and iOS just ignores it. Hits have a cooldown, longer after a miss, so hammering every cell doesn't pay off. The board shows it with a hammer that slowly goes back up for as long as the cooldown lasts, with a POW or MISS sprite on top. Two bugs were caught by playing: a mole could come back in the cell where you had just hit it, and a click could get lost because the mole image disappeared between press and release. The first one is fixed by picking the next mole among the free cells, leaving out the previous one. The second one by making each cell a `<button>` that hits on `pointerdown`, with keyboard clicks still working.
+
+Lit-wise, a lot of React habits needed adjusting. Child components compare properties by reference, so the moles `Map` is replaced instead of mutated. `.prop` bindings use the JavaScript name, so `.current-mode` silently sets a property nobody reads. `keyed()` is Lit's `key`, used here to restart the hammer animation on every hit. And registering a component is a side-effect import, separate from importing its types. Randomness and vibration are injected into the controller, so tests decide where each mole appears without patching `Math.random`. The test suite went from 15 to 89 tests: the controller, every component and the game view.
+
+**What I learned:** a game loop is much easier to reason about with one clock and deadlines than with a bunch of independent timers. And web components push you to think about what each piece really needs to know: the board doesn't know about points, and the panel doesn't know about the controller.

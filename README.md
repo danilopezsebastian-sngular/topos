@@ -8,7 +8,7 @@ Hi! I'm Daniel and this is Lit-a-mole, an exercise project of a Whack-a-mole PWA
 
 The project is divided into phases, of which you can read a [development log](DEVLOG.md).
 
-**Status**: Work in progress ([Phase 2](DEVLOG.md#phase-2-tooling-and-deploy))
+**Status**: Work in progress ([Phase 4](DEVLOG.md#phase-4-the-game))
 
 **Tech Stack**: Lit, TypeScript, Vite, Vitest (browser mode + Playwright), oxlint, Prettier, GitHub Actions and GitHub Pages.
 
