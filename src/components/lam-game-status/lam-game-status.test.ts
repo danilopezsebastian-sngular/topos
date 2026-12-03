@@ -33,4 +33,15 @@ describe("lam-game-status", () => {
 		await expect.element(screen.getByText("Score: 40")).toBeVisible();
 		await expect.element(screen.getByText(/Time/)).not.toBeInTheDocument();
 	});
+
+	it("shows the points won when the score goes up", async () => {
+		const screen = renderStatus(GAME_MODES.time);
+		const status = screen.container.querySelector("lam-game-status")!;
+		await expect.element(screen.getByText(/^\+\d+$/)).not.toBeInTheDocument();
+
+		status.score = 50;
+
+		await expect.element(screen.getByText("Score: 50")).toBeVisible();
+		await expect.element(screen.getByText("+10")).toBeInTheDocument();
+	});
 });
