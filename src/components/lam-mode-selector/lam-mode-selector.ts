@@ -10,14 +10,18 @@ import {
 	type LivesModeType,
 	type TimeModeType,
 } from "#src/game/modes.ts";
+import { formStyles } from "#src/styles/shared.ts";
 
 @customElement("lam-mode-selector")
 export class LamModeSelector extends LitElement {
-	static styles = css`
-		:host {
-			display: block;
-		}
-	`;
+	static styles = [
+		formStyles,
+		css`
+			:host {
+				display: block;
+			}
+		`,
+	];
 
 	@property({ type: Boolean })
 	disabled = false;

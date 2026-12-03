@@ -2,14 +2,18 @@ import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
 import { DIFFICULTY, type DifficultyType } from "#src/game/difficulty.ts";
+import { formStyles } from "#src/styles/shared.ts";
 
 @customElement("lam-difficulty-selector")
 export class LamDifficultySelector extends LitElement {
-	static styles = css`
-		:host {
-			display: block;
-		}
-	`;
+	static styles = [
+		formStyles,
+		css`
+			:host {
+				display: block;
+			}
+		`,
+	];
 
 	@property({ attribute: false })
 	difficulty!: DifficultyType;

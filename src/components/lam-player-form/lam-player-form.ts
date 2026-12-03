@@ -1,29 +1,35 @@
 import { css, html, LitElement, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
+import { buttonStyles, formStyles } from "#src/styles/shared.ts";
+
 @customElement("lam-player-form")
 export class LamPlayerForm extends LitElement {
-	static styles = css`
-		:host {
-			display: block;
-		}
-		input {
-			background-color: var(--background-color, #f5f5f5);
-			border: 1px solid var(--primary-color, #6200ee);
-			padding: 0.5rem;
-		}
-		#submit {
-			background-color: var(--primary-color, #6200ee);
-			color: white;
-			border: none;
-			padding: 0.5rem 1rem;
-			cursor: pointer;
-		}
-		#submit:disabled {
-			background-color: var(--secondary-color, #03dac6);
-			cursor: not-allowed;
-		}
-	`;
+	static styles = [
+		buttonStyles,
+		formStyles,
+		css`
+			:host {
+				display: block;
+			}
+
+			form {
+				display: flex;
+				flex-wrap: wrap;
+				gap: var(--lam-space-2);
+			}
+
+			input {
+				flex: 1 1 10rem;
+			}
+
+			p {
+				margin-block: var(--lam-space-2) 0;
+				color: var(--lam-color-text-muted);
+				font-size: 0.9rem;
+			}
+		`,
+	];
 
 	@state()
 	private trimmedName = "";

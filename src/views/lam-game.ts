@@ -13,6 +13,7 @@ import type {
 import { GameController } from "#src/game/game-controller.ts";
 import { STATUS } from "#src/game/status.ts";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
+import { buttonStyles } from "#src/styles/shared.ts";
 
 import "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
 import "#src/components/lam-game-board/lam-game-board.ts";
@@ -21,17 +22,20 @@ import "#src/components/lam-mode-selector/lam-mode-selector.ts";
 
 @customElement("lam-game")
 export class LamGame extends LitElement {
-	static styles = css`
-		:host {
-			display: block;
-		}
+	static styles = [
+		buttonStyles,
+		css`
+			:host {
+				display: block;
+			}
 
-		.countdown {
-			font-size: 3rem;
-			font-weight: bold;
-			margin: 0;
-		}
-	`;
+			.countdown {
+				font-size: 3rem;
+				font-weight: bold;
+				margin: 0;
+			}
+		`,
+	];
 
 	@consume({ context: globalStateContext, subscribe: true })
 	globalState?: GlobalStateType;
@@ -53,19 +57,27 @@ export class LamGame extends LitElement {
 				STATUS.countdown,
 				() =>
 					html`<p class="countdown">${this.game.countdownSeconds}</p>
-						<button @click=${() => this.game.stopGame()}>STOP</button>`,
+						<button class="secondary" @click=${() => this.game.stopGame()}>
+							STOP
+						</button>`,
 			],
 			[
 				STATUS.running,
 				() =>
-					html`<button @click=${() => this.game.pauseGame()}>PAUSE</button>
-						<button @click=${() => this.game.stopGame()}>STOP</button>`,
+					html`<button class="secondary" @click=${() => this.game.pauseGame()}>
+							PAUSE
+						</button>
+						<button class="secondary" @click=${() => this.game.stopGame()}>
+							STOP
+						</button>`,
 			],
 			[
 				STATUS.paused,
 				() =>
 					html`<button @click=${() => this.game.resumeGame()}>RESUME</button>
-						<button @click=${() => this.game.stopGame()}>STOP</button>`,
+						<button class="secondary" @click=${() => this.game.stopGame()}>
+							STOP
+						</button>`,
 			],
 			[
 				STATUS.finished,
@@ -99,7 +111,9 @@ export class LamGame extends LitElement {
 				.difficulty=${this.game.difficulty}
 				?disabled=${isPlaying}
 			></lam-difficulty-selector>
-			<button @click=${this.handleSwitchPlayer}>Switch Player</button>
+			<button class="secondary" @click=${this.handleSwitchPlayer}>
+				Switch Player
+			</button>
 			${this.renderControls()}
 			<lam-game-status
 				.mode=${this.game.gameMode}
