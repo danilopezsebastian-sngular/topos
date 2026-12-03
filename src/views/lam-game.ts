@@ -20,6 +20,19 @@ import "#src/components/lam-game-board/lam-game-board.ts";
 import "#src/components/lam-game-status/lam-game-status.ts";
 import "#src/components/lam-mode-selector/lam-mode-selector.ts";
 
+const FORM_CONTROLS = new Set(["BUTTON", "INPUT", "SELECT", "TEXTAREA"]);
+
+const isRadio = (target: Element) =>
+	target instanceof HTMLInputElement && target.type === "radio";
+
+const isFormControl = (target: EventTarget | undefined) =>
+	target instanceof Element &&
+	FORM_CONTROLS.has(target.tagName) &&
+	!isRadio(target);
+
+const spaceHint = html`<kbd aria-hidden="true">Space</kbd>`;
+const escapeHint = html`<kbd aria-hidden="true">Esc</kbd>`;
+
 @customElement("lam-game")
 export class LamGame extends LitElement {
 	static styles = [
@@ -99,6 +112,23 @@ export class LamGame extends LitElement {
 				font-size: 2.5rem;
 				line-height: 1;
 			}
+
+			kbd {
+				display: none;
+				margin-inline-start: var(--lam-space-2);
+				padding: 0 var(--lam-space-1);
+				font: inherit;
+				font-size: 0.7em;
+				border: 1px solid currentColor;
+				border-radius: var(--lam-radius-sm);
+				opacity: 0.8;
+			}
+
+			@media (hover: hover) and (pointer: fine) {
+				kbd {
+					display: inline-block;
+				}
+			}
 		`,
 	];
 
@@ -111,54 +141,123 @@ export class LamGame extends LitElement {
 
 	private game = new GameController(this);
 
+	connectedCallback() {
+		super.connectedCallback();
+		window.addEventListener("keydown", this.handleKeyDown);
+	}
+
+	disconnectedCallback() {
+		super.disconnectedCallback();
+		window.removeEventListener("keydown", this.handleKeyDown);
+	}
+
+	private handleKeyDown = (event: KeyboardEvent) => {
+		if (event.repeat) {
+			return;
+		}
+		if (event.key === "Escape") {
+			this.handleStopShortcut();
+		} else if (event.key === " " && !isFormControl(event.composedPath()[0])) {
+			event.preventDefault();
+			this.handleSpaceShortcut();
+		}
+	};
+
+	private handleSpaceShortcut() {
+		switch (this.game.state) {
+			case STATUS.idle:
+			case STATUS.finished:
+				this.game.startGame();
+				break;
+			case STATUS.running:
+				this.game.pauseGame();
+				break;
+			case STATUS.paused:
+				this.game.resumeGame();
+				break;
+			case STATUS.countdown:
+				break;
+		}
+	}
+
+	private handleStopShortcut() {
+		if (this.isPlaying) {
+			this.game.stopGame();
+		}
+	}
+
+	private get isPlaying() {
+		return (
+			this.game.state === STATUS.countdown ||
+			this.game.state === STATUS.running ||
+			this.game.state === STATUS.paused
+		);
+	}
+
 	renderControls() {
+		const stopButton = html`<button
+			class="secondary"
+			aria-keyshortcuts="Escape"
+			@click=${() => this.game.stopGame()}
+		>
+			STOP${escapeHint}
+		</button>`;
+
 		return html`${choose(this.game.state, [
 			[
 				STATUS.idle,
 				() =>
-					html`<button @click=${() => this.game.startGame()}>START!</button>`,
+					html`<button
+						aria-keyshortcuts="Space"
+						@click=${() => this.game.startGame()}
+					>
+						START!${spaceHint}
+					</button>`,
 			],
 			[
 				STATUS.countdown,
 				() =>
 					html`<p class="countdown">${this.game.countdownSeconds}</p>
-						<button class="secondary" @click=${() => this.game.stopGame()}>
-							STOP
-						</button>`,
+						${stopButton}`,
 			],
 			[
 				STATUS.running,
 				() =>
-					html`<button class="secondary" @click=${() => this.game.pauseGame()}>
-							PAUSE
+					html`<button
+							class="secondary"
+							aria-keyshortcuts="Space"
+							@click=${() => this.game.pauseGame()}
+						>
+							PAUSE${spaceHint}
 						</button>
-						<button class="secondary" @click=${() => this.game.stopGame()}>
-							STOP
-						</button>`,
+						${stopButton}`,
 			],
 			[
 				STATUS.paused,
 				() =>
-					html`<button @click=${() => this.game.resumeGame()}>RESUME</button>
-						<button class="secondary" @click=${() => this.game.stopGame()}>
-							STOP
-						</button>`,
+					html`<button
+							aria-keyshortcuts="Space"
+							@click=${() => this.game.resumeGame()}
+						>
+							RESUME${spaceHint}
+						</button>
+						${stopButton}`,
 			],
 			[
 				STATUS.finished,
 				() =>
 					html`<p>GAME OVER! Final score: ${this.game.score}</p>
-						<button @click=${() => this.game.startGame()}>PLAY AGAIN</button>`,
+						<button
+							aria-keyshortcuts="Space"
+							@click=${() => this.game.startGame()}
+						>
+							PLAY AGAIN${spaceHint}
+						</button>`,
 			],
 		])}`;
 	}
 
 	render() {
-		const isPlaying =
-			this.game.state === STATUS.countdown ||
-			this.game.state === STATUS.running ||
-			this.game.state === STATUS.paused;
-
 		return html`<div class="screen">
 			<h1 class="visually-hidden">Game</h1>
 			<div class="top-bar">
@@ -168,7 +267,7 @@ export class LamGame extends LitElement {
 				</button>
 			</div>
 			${
-				isPlaying
+				this.isPlaying
 					? nothing
 					: html`<div class="settings">
 							<lam-mode-selector

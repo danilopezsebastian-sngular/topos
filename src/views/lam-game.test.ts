@@ -113,6 +113,49 @@ describe("lam-game", () => {
 				.toBeVisible();
 		});
 
+		it("starts, pauses and resumes the game with the space key", async () => {
+			const { screen } = renderGame();
+
+			await userEvent.keyboard(" ");
+			await expect
+				.element(screen.getByText(String(COUNTDOWN_SECONDS), { exact: true }))
+				.toBeVisible();
+
+			vi.advanceTimersByTime(COUNTDOWN_SECONDS * 1000);
+			await userEvent.keyboard(" ");
+			await expect
+				.element(screen.getByRole("button", { name: "RESUME" }))
+				.toBeVisible();
+
+			await userEvent.keyboard(" ");
+			await expect
+				.element(screen.getByRole("button", { name: "PAUSE" }))
+				.toBeVisible();
+		});
+
+		it("stops the game with the escape key", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+
+			await userEvent.keyboard("{Escape}");
+
+			await expect
+				.element(screen.getByRole("button", { name: "START!" }))
+				.toBeVisible();
+		});
+
+		it("announces the shortcuts on the control buttons", async () => {
+			const { screen } = renderGame();
+			await startPlaying(screen);
+
+			await expect
+				.element(screen.getByRole("button", { name: "PAUSE" }))
+				.toHaveAttribute("aria-keyshortcuts", "Space");
+			await expect
+				.element(screen.getByRole("button", { name: "STOP" }))
+				.toHaveAttribute("aria-keyshortcuts", "Escape");
+		});
+
 		it("stops the game timer when the view is removed", async () => {
 			const { screen } = renderGame();
 			await startPlaying(screen);
