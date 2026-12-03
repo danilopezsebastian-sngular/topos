@@ -10,6 +10,7 @@ A chronological record of how this project was built: what was done in each phas
 - [Phase 3: Routing and player state](#phase-3-routing-and-player-state)
 - [Phase 4: The game](#phase-4-the-game)
 - [Phase 5: Visuals and feel](#phase-5-visuals-and-feel)
+- [Phase 6: PWA](#phase-6-pwa)
 
 ## Key decisions
 
@@ -69,6 +70,13 @@ A chronological record of how this project was built: what was done in each phas
 | Roving tabindex on the board, `inert` while stopped     | One tab stop instead of nine and no focus trap; nothing hidden is reachable               | 5     |
 | Two-tone focus ring                                     | No single colour reaches 3:1 on grass, board and cream panels                             | 5     |
 | Animations respect `prefers-reduced-motion`             | Movement turns into fades or goes away                                                    | 5     |
+| `vite-plugin-pwa`, not a hand-written worker            | Workbox with the precache list built from the hashed output; it supports Vite 8           | 6     |
+| Precache the whole build, no runtime caching            | Everything is static and hashed; there is no API to cache                                 | 6     |
+| `navigateFallback` to `index.html`                      | Deep links like `/topos/game` load offline; the router does the rest                      | 6     |
+| `autoUpdate` without reloading the page                 | A game in progress is never lost; the new version shows on the next open                  | 6     |
+| Manifest `id`, `start_url`, `scope` in `/topos/`        | The installed app never leaves the GitHub Pages subpath                                   | 6     |
+| Icons from the mole sprite, one maskable                | Same art as the game; Android can crop the maskable one safely                            | 6     |
+| No custom install button                                | Browser install is enough, and iOS has no `beforeinstallprompt`                           | 6     |
 
 ## Phase 0: Project setup
 
@@ -167,3 +175,19 @@ Then came the overlays and the feedback: a dimmed screen with PAUSED or a beatin
 A big part of the phase was the **keyboard**. Space starts, pauses and resumes, Escape quits, and the hints show inside the buttons only on devices with a mouse. On the board, Space was hitting the focused cell, because a button clicks itself with Space, so now cells are hit with Enter and Space always pauses. The board uses a **roving tabindex**: only one cell is in the tab order and the arrow keys move between cells, so Tab passes through it once instead of nine times without trapping the focus. While no game is running the board is `inert`. A game started from the keyboard puts the focus on the board when the countdown ends, and playing with the mouse takes it away again. Finally, a contrast check showed the blue focus ring almost disappeared on the grass, so it became a two-tone ring, dark outside and white inside, which stands out on any background. Every animation respects `prefers-reduced-motion`. The test suite went from 89 to 102 tests.
 
 **What I learned:** most of the styling problems were not about colours but about layout and stacking. Things like the board jumping, panels under other panels or a dark layer applied twice came from how the elements were placed, not from the CSS of each component. And making a game usable with the keyboard is mostly about focus: where it is, where it goes next and when to drop it.
+
+## Phase 6: PWA
+
+_2026-12-03 · [PR #6](https://github.com/danilopezsebastian-sngular/topos/pull/6)_
+
+The last required item of the challenge: after opening the app once, it has to work with the phone in airplane mode. Lit plays almost no part here. A PWA is about the browser and the build: a **web app manifest** that says how the app is installed, and a **service worker**, a script that runs in its own thread, with no DOM and no access to the components, and sits between the page and the network.
+
+I used **vite-plugin-pwa**, which generates the service worker with Workbox. Writing it by hand teaches more, but the list of files to cache changes with every build, because every asset name carries its hash, and generating that list is exactly what the plugin does. After the typescript-eslint lesson in phase 2, the first thing I checked was that version 2 supports Vite 8. The strategy is simple because the app is simple: there is no API and no remote data, so the whole build is **precached** on the first visit, 20 files and about 1.9 MB, most of it sprites and icons. `index.html` has no hash, but it is precached with a revision, so a new build replaces it instead of serving the old one forever. For navigations, `navigateFallback` answers any URL with `index.html`, so a deep link to `/topos/game` loads offline and the router takes it from there. It is the same trick as the `404.html` from phase 0, which is still needed for the very first visit, before there is any service worker.
+
+The choice that mattered most was **how to update**. A new service worker normally waits until every tab using the old one is closed. With `autoUpdate` it takes over at once, and the plugin can also reload the page, which would end a game halfway through. I kept `autoUpdate` but with the plain register script, which never reloads: the new version is cached in the background and shows up the next time the app is opened. A prompt with a "new version" button would give more control, but it did not seem worth it for a game that is opened, played for a minute and closed. The catch is that the new service worker removes the files that are no longer in the build, so a player in the middle of a game while a new version goes live could miss a sprite that had not been loaded yet. That only happens if the sprites change, and the next open fixes it.
+
+The rest was making sure nothing leaves `/topos/`: the manifest `id`, `start_url` and `scope`, the service worker scope and the icon paths, which Vite rewrites with the `base`. The icons are the mole in its hole over the grass, generated with ImageIO like the AVIF backgrounds: 192 and 512 px, a **maskable** version with the mole smaller so Android can crop it into a circle, and a 180 px `apple-touch-icon` for iOS. The Vite favicon is finally gone. I did not add a custom install button: Chrome offers installation on its own and iOS has no `beforeinstallprompt`, so it would only work on half the phones.
+
+To test it locally I ran `pnpm build && pnpm preview`, waited for the service worker to precache everything, then stopped the server and opened `/topos/game`: the app loaded and a whole game worked, sprites included. The real test is the one in the statement, on a phone against the deployed app: open it, install it, open it once from its icon, turn on airplane mode and open it again. On iOS the installed app has its own storage, separate from Safari, so it has to be opened online once from the icon, and the saved player starts empty there too.
+
+**What I learned:** most of a PWA is configuration, and the hard part is not making it work offline but deciding how it updates. A service worker that caches everything is easy; one that serves new versions without breaking what the user is doing needs a decision about who is in control, the app or the player.
