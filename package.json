@@ -2,7 +2,7 @@
 	"name": "topos",
 	"description": "Lit-a-mole, a Whack-a-mole PWA game made with Lit",
 	"private": true,
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"imports": {
 		"#src/*": "./src/*"
