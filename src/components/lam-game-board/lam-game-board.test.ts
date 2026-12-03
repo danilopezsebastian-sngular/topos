@@ -153,6 +153,18 @@ describe("lam-game-board", () => {
 		await expect.poll(() => cells[1].getAttribute("tabindex")).toBe("0");
 	});
 
+	it("drops the keyboard focus when a cell is hit with the pointer", async () => {
+		const { board } = renderBoard();
+		await board.updateComplete;
+		const cells = [...board.shadowRoot!.querySelectorAll(".cell")];
+		board.focus();
+
+		pointerDown(cells[4]);
+
+		expect(board.shadowRoot!.activeElement).toBeNull();
+		await expect.poll(() => cells[4].getAttribute("tabindex")).toBe("0");
+	});
+
 	it("draws the hammer and the POW effect on a hit", async () => {
 		const { board } = renderBoard({
 			lastHit: { id: 1, index: 4, result: HIT_RESULT.hit, cooldownMs: 500 },

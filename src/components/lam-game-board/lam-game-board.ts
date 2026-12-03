@@ -292,6 +292,15 @@ export class LamGameBoard extends LitElement {
 		// Prevent the button from being focused, so the hammer doesn't get stuck
 		// on the screen when the user clicks and drags outside of the button.
 		event.preventDefault();
+		// Playing with the pointer drops the keyboard focus and its outline.
+		// The cell becomes the active one, so Tab comes back to it.
+		this.activeIndex = index;
+		if (this.renderRoot instanceof ShadowRoot) {
+			const focused = this.renderRoot.activeElement;
+			if (focused instanceof HTMLElement) {
+				focused.blur();
+			}
+		}
 		if (event.button === 0) {
 			this.cellHit(index);
 		}
