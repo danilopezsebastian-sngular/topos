@@ -75,6 +75,10 @@ export class LamGame extends LitElement {
 
 			.player {
 				margin: 0;
+				padding: var(--lam-space-1) var(--lam-space-3);
+				background-color: var(--lam-color-surface);
+				border: 2px solid var(--lam-color-outline);
+				border-radius: var(--lam-radius-md);
 				font-weight: 800;
 				overflow: hidden;
 				text-overflow: ellipsis;
@@ -105,7 +109,11 @@ export class LamGame extends LitElement {
 
 			.controls p {
 				margin: 0;
+				padding: var(--lam-space-1) var(--lam-space-3);
 				font-weight: 800;
+				background-color: var(--lam-color-surface);
+				border: 2px solid var(--lam-color-outline);
+				border-radius: var(--lam-radius-md);
 			}
 
 			.countdown {

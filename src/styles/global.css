@@ -39,6 +39,7 @@ body {
 	min-height: 100dvh;
 	font-family: var(--lam-font-family);
 	color: var(--lam-color-text);
-	background-color: var(--lam-color-surface);
+	background: var(--lam-color-grass) url("../assets/backgrounds/grass.avif")
+		center / 512px repeat;
 	-webkit-font-smoothing: antialiased;
 }
