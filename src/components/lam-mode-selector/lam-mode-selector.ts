@@ -1,7 +1,14 @@
 import { css, html, LitElement } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import { GAME_MODES, type GameModeType } from "#src/game/modes.ts";
+import {
+	GAME_MODES,
+	LIVES_MODES,
+	TIME_MODES,
+	type GameModeType,
+	type LivesModeType,
+	type TimeModeType,
+} from "#src/game/modes.ts";
 
 @customElement("lam-mode-selector")
 export class LamModeSelector extends LitElement {
@@ -17,36 +24,82 @@ export class LamModeSelector extends LitElement {
 	@property({ attribute: false })
 	currentMode!: GameModeType;
 
-	private handleModeChange(mode: string) {
-		const customEvent = new CustomEvent("lam-mode-change", {
-			detail: { mode },
-			bubbles: true,
-			composed: true,
-		});
-		this.dispatchEvent(customEvent);
+	@property({ attribute: false })
+	timeLimit: TimeModeType = TIME_MODES.time30;
+
+	@property({ attribute: false })
+	maxLives: LivesModeType = LIVES_MODES.lives3;
+
+	private emit(type: string, detail: object) {
+		this.dispatchEvent(
+			new CustomEvent(type, { detail, bubbles: true, composed: true }),
+		);
+	}
+
+	private renderTimeLimits() {
+		return Object.values(TIME_MODES).map(
+			(timeLimit) =>
+				html`<label
+					><input
+						@change=${() => this.emit("lam-time-limit-change", { timeLimit })}
+						type="radio"
+						name="time-limit"
+						?checked=${this.timeLimit === timeLimit}
+					/>${timeLimit}s</label
+				>`,
+		);
+	}
+
+	private renderMaxLives() {
+		return Object.values(LIVES_MODES).map(
+			(maxLives) =>
+				html`<label
+					><input
+						@change=${() => this.emit("lam-max-lives-change", { maxLives })}
+						type="radio"
+						name="max-lives"
+						?checked=${this.maxLives === maxLives}
+					/>${maxLives} lives</label
+				>`,
+		);
 	}
 
 	render() {
 		return html`
 			<fieldset ?disabled=${this.disabled}>
 				<legend>Game Mode</legend>
-				${Object.values(GAME_MODES).map(
-					(mode) =>
-						html`<label
-							><input
-								@change=${() => this.handleModeChange(mode)}
-								type="radio"
-								name="game-mode"
-								?checked=${this.currentMode === mode}
-							/>${mode}</label
-						>`,
-				)}
+				<div>
+					${Object.values(GAME_MODES).map(
+						(mode) =>
+							html`<label
+								><input
+									@change=${() => this.emit("lam-mode-change", { mode })}
+									type="radio"
+									name="game-mode"
+									?checked=${this.currentMode === mode}
+								/>${mode}</label
+							>`,
+					)}
+				</div>
+				<div>
+					${
+						this.currentMode === GAME_MODES.time
+							? this.renderTimeLimits()
+							: this.renderMaxLives()
+					}
+				</div>
 			</fieldset>
 		`;
 	}
 }
 
 export type LamModeChangeEventType = CustomEvent<{ mode: GameModeType }>;
+export type LamTimeLimitChangeEventType = CustomEvent<{
+	timeLimit: TimeModeType;
+}>;
+export type LamMaxLivesChangeEventType = CustomEvent<{
+	maxLives: LivesModeType;
+}>;
 
 declare global {
 	interface HTMLElementTagNameMap {
@@ -54,5 +107,7 @@ declare global {
 	}
 	interface HTMLElementEventMap {
 		"lam-mode-change": LamModeChangeEventType;
+		"lam-time-limit-change": LamTimeLimitChangeEventType;
+		"lam-max-lives-change": LamMaxLivesChangeEventType;
 	}
 }

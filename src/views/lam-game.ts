@@ -5,7 +5,11 @@ import { consume } from "@lit/context";
 
 import type { LamDifficultyChangeEventType } from "#src/components/lam-difficulty-selector/lam-difficulty-selector.ts";
 import type { LamGameBoardHitEventType } from "#src/components/lam-game-board/lam-game-board.ts";
-import type { LamModeChangeEventType } from "#src/components/lam-mode-selector/lam-mode-selector.ts";
+import type {
+	LamMaxLivesChangeEventType,
+	LamModeChangeEventType,
+	LamTimeLimitChangeEventType,
+} from "#src/components/lam-mode-selector/lam-mode-selector.ts";
 import { GameController } from "#src/game/game-controller.ts";
 import { STATUS } from "#src/game/status.ts";
 import { globalStateContext, type GlobalStateType } from "#src/state/global.ts";
@@ -68,7 +72,11 @@ export class LamGame extends LitElement {
 			<p>Player: ${this.globalState?.playerName}</p>
 			<lam-mode-selector
 				.currentMode=${this.game.gameMode}
+				.timeLimit=${this.game.timeLimit}
+				.maxLives=${this.game.maxLives}
 				@lam-mode-change=${(e: LamModeChangeEventType) => this.game.changeGameMode(e.detail.mode)}
+				@lam-time-limit-change=${(e: LamTimeLimitChangeEventType) => this.game.changeTimeLimit(e.detail.timeLimit)}
+				@lam-max-lives-change=${(e: LamMaxLivesChangeEventType) => this.game.changeMaxLives(e.detail.maxLives)}
 				?disabled=${isPlaying}
 			>
 			</lam-mode-selector>

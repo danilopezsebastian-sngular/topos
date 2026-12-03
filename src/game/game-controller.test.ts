@@ -397,6 +397,41 @@ describe("GameController", () => {
 		});
 	});
 
+	describe("time limit and lives", () => {
+		it("uses the chosen time limit", () => {
+			game.changeTimeLimit(TIME_MODES.time60);
+			expect(game.remainingSeconds).toBe(TIME_MODES.time60);
+
+			game.startGame();
+			advanceTicks(TIME_MODES.time60 * TICKS_PER_SECOND - 1);
+			expect(game.state).toBe(STATUS.running);
+
+			advanceTicks();
+			expect(game.state).toBe(STATUS.finished);
+		});
+
+		it("uses the chosen number of lives", () => {
+			game.changeGameMode(GAME_MODES.lives);
+			game.changeMaxLives(LIVES_MODES.lives5);
+			expect(game.remainingLives).toBe(LIVES_MODES.lives5);
+
+			game.startGame();
+			advanceTicks(1 + LIVES_MODES.lives5 * game.moleLifetimeTicks);
+
+			expect(game.remainingLives).toBe(0);
+			expect(game.state).toBe(STATUS.finished);
+		});
+
+		it("ignores time limit and lives changes while the game is running", () => {
+			game.startGame();
+			game.changeTimeLimit(TIME_MODES.time90);
+			game.changeMaxLives(LIVES_MODES.lives10);
+
+			expect(game.timeLimit).toBe(TIME_MODES.time30);
+			expect(game.maxLives).toBe(LIVES_MODES.lives3);
+		});
+	});
+
 	describe("settings while playing", () => {
 		it("ignores difficulty changes while the game is running", () => {
 			game.startGame();

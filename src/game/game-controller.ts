@@ -7,6 +7,8 @@ import {
 	LIVES_MODES,
 	TIME_MODES,
 	type GameModeType,
+	type LivesModeType,
+	type TimeModeType,
 } from "#src/game/modes.ts";
 import { STATUS, type StatusType } from "#src/game/status.ts";
 
@@ -35,9 +37,11 @@ export class GameController implements ReactiveController {
 	#lastMoleIndex: CellIndex | null = null;
 	#random: RandomFn;
 	#gameMode: GameModeType = GAME_MODES.time;
+	#timeLimit: TimeModeType = TIME_MODES.time30;
+	#maxLives: LivesModeType = LIVES_MODES.lives3;
 	#score: number = 0;
-	#endsAt: UntilTick = TIME_MODES.time30 * TICKS_PER_SECOND;
-	#remainingLives: number = LIVES_MODES.lives3;
+	#endsAt: UntilTick = this.#timeLimit * TICKS_PER_SECOND;
+	#remainingLives: number = this.#maxLives;
 
 	/** `random` can be replaced in tests to decide where each mole appears. */
 	constructor(host: ReactiveControllerHost, random: RandomFn = Math.random) {
@@ -82,6 +86,14 @@ export class GameController implements ReactiveController {
 		return this.#gameMode;
 	}
 
+	get timeLimit() {
+		return this.#timeLimit;
+	}
+
+	get maxLives() {
+		return this.#maxLives;
+	}
+
 	get score() {
 		return this.#score;
 	}
@@ -113,7 +125,7 @@ export class GameController implements ReactiveController {
 			return;
 		}
 
-		this.#tickCounter = 0;
+		this.#resetCounters();
 		this.#nextMoleAt = 0;
 		this.#hitRecoveryUntil = 0;
 		this.#lastHit = null;
@@ -121,8 +133,6 @@ export class GameController implements ReactiveController {
 		this.#moles = new Map();
 		this.#state = STATUS.running;
 		this.#score = 0;
-		this.#endsAt = TIME_MODES.time30 * TICKS_PER_SECOND;
-		this.#remainingLives = LIVES_MODES.lives3;
 
 		this.#tickTimer = setInterval(() => this.#tick(), TICK_MS);
 		this.#host.requestUpdate();
@@ -191,11 +201,36 @@ export class GameController implements ReactiveController {
 			return;
 		}
 		this.#gameMode = newGameMode;
+		this.#resetCounters();
+		this.#host.requestUpdate();
+	}
+
+	changeTimeLimit(newTimeLimit: TimeModeType) {
+		if (this.#isPlaying) {
+			return;
+		}
+		this.#timeLimit = newTimeLimit;
+		this.#resetCounters();
+		this.#host.requestUpdate();
+	}
+
+	changeMaxLives(newMaxLives: LivesModeType) {
+		if (this.#isPlaying) {
+			return;
+		}
+		this.#maxLives = newMaxLives;
+		this.#resetCounters();
 		this.#host.requestUpdate();
 	}
 
 	hostDisconnected() {
 		this.#clearTickTimer();
+	}
+
+	#resetCounters() {
+		this.#tickCounter = 0;
+		this.#endsAt = this.#timeLimit * TICKS_PER_SECOND;
+		this.#remainingLives = this.#maxLives;
 	}
 
 	#clearTickTimer() {
