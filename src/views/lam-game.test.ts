@@ -120,9 +120,8 @@ describe("lam-game", () => {
 
 			vi.advanceTimersByTime(TIME_MODES.time30 * 1000);
 
-			await expect
-				.element(screen.getByText("GAME OVER! Final score: 0"))
-				.toBeVisible();
+			await expect.element(screen.getByText("GAME OVER")).toBeVisible();
+			await expect.element(screen.getByText("Final score: 0")).toBeVisible();
 			await expect
 				.element(screen.getByRole("button", { name: "PLAY AGAIN" }))
 				.toBeVisible();

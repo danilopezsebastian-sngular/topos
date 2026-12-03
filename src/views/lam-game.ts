@@ -92,6 +92,7 @@ export class LamGame extends LitElement {
 			}
 
 			.board-area {
+				position: relative;
 				flex: 1;
 				min-height: 0;
 				container-type: size;
@@ -110,28 +111,24 @@ export class LamGame extends LitElement {
 				min-height: 3rem;
 			}
 
-			.controls p {
-				margin: 0;
-				padding: var(--lam-space-1) var(--lam-space-3);
-				font-weight: 800;
-				background-color: var(--lam-color-surface);
-				border: 2px solid var(--lam-color-outline);
-				border-radius: var(--lam-radius-md);
-			}
-
 			/* Covers the whole screen while paused or counting down. The controls
 			   sit above it, so RESUME and STOP can still be used. */
+			.overlay,
+			.game-over {
+				background-color: rgb(46 26 14 / 0.55);
+			}
+
 			.overlay {
 				position: fixed;
 				inset: 0;
 				z-index: 1;
 				display: grid;
 				place-items: center;
-				background-color: rgb(46 26 14 / 0.55);
 				animation: fade-in 150ms ease-out;
 			}
 
-			.overlay p {
+			.overlay p,
+			.game-over .title {
 				margin: 0;
 				font-weight: 900;
 				line-height: 1;
@@ -139,6 +136,48 @@ export class LamGame extends LitElement {
 				-webkit-text-stroke: 3px var(--lam-color-outline);
 				paint-order: stroke fill;
 				text-shadow: 0 6px 0 var(--lam-color-outline);
+			}
+
+			/* Game over covers only the board, so the settings stay usable
+			   before playing again. The z-index puts it above the hole lips
+			   and hit effects of the board (1 and 2). */
+			.game-over {
+				position: absolute;
+				inset: 0;
+				z-index: 3;
+				width: min(100cqw, 100cqh);
+				height: min(100cqw, 100cqh);
+				margin: auto;
+				border-radius: var(--lam-radius-lg);
+				display: grid;
+				place-content: center;
+				gap: var(--lam-space-3);
+				text-align: center;
+				animation: fade-in 300ms ease-out;
+			}
+
+			.game-over .title {
+				font-size: clamp(2.5rem, 13vw, 4rem);
+				animation: drop-in 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+			}
+
+			.final-score {
+				justify-self: center;
+				margin: 0;
+				padding: var(--lam-space-2) var(--lam-space-4);
+				font-size: 1.25rem;
+				color: var(--lam-color-text);
+				background-color: var(--lam-color-surface);
+				border: var(--lam-border-width) solid var(--lam-color-outline);
+				border-radius: var(--lam-radius-md);
+				box-shadow: var(--lam-shadow-raised);
+			}
+
+			@keyframes drop-in {
+				from {
+					opacity: 0;
+					transform: translateY(-40%) scale(0.8);
+				}
 			}
 
 			.paused {
@@ -170,7 +209,9 @@ export class LamGame extends LitElement {
 
 			@media (prefers-reduced-motion: reduce) {
 				.overlay,
-				.countdown {
+				.countdown,
+				.game-over,
+				.game-over .title {
 					animation: none;
 				}
 			}
@@ -322,13 +363,12 @@ export class LamGame extends LitElement {
 			[
 				STATUS.finished,
 				() =>
-					html`<p>GAME OVER! Final score: ${this.game.score}</p>
-						<button
-							aria-keyshortcuts="Space"
-							@click=${() => this.game.startGame()}
-						>
-							PLAY AGAIN${spaceHint}
-						</button>`,
+					html`<button
+						aria-keyshortcuts="Space"
+						@click=${() => this.game.startGame()}
+					>
+						PLAY AGAIN${spaceHint}
+					</button>`,
 			],
 		])}`;
 	}
@@ -374,6 +414,14 @@ export class LamGame extends LitElement {
 					?paused=${this.game.state === STATUS.paused}
 					@lam-game-board-hit=${(e: LamGameBoardHitEventType) => this.game.hit(e.detail.index)}
 				></lam-game-board>
+				${
+					this.game.state === STATUS.finished
+						? html`<div class="game-over" role="status">
+								<p class="title">GAME OVER</p>
+								<p class="final-score">Final score: ${this.game.score}</p>
+							</div>`
+						: nothing
+				}
 			</div>
 			${this.renderOverlay()}
 			<div class="controls">${this.renderControls()}</div>
