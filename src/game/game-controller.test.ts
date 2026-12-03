@@ -3,7 +3,11 @@ import type { ReactiveControllerHost } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DIFFICULTY } from "#src/game/difficulty.ts";
-import { GameController, TICK_MS } from "#src/game/game-controller.ts";
+import {
+	COUNTDOWN_SECONDS,
+	GameController,
+	TICK_MS,
+} from "#src/game/game-controller.ts";
 import { HIT_RESULT } from "#src/game/hit.ts";
 import { GAME_MODES, LIVES_MODES, TIME_MODES } from "#src/game/modes.ts";
 import { STATUS } from "#src/game/status.ts";
@@ -31,6 +35,10 @@ describe("GameController", () => {
 	let random: ReturnType<typeof vi.fn<() => number>>;
 
 	const moleCells = () => [...game.moles.keys()];
+	const startPlaying = () => {
+		game.startGame();
+		advanceTicks(COUNTDOWN_SECONDS * TICKS_PER_SECOND);
+	};
 
 	beforeEach(() => {
 		vi.useFakeTimers();
@@ -61,7 +69,7 @@ describe("GameController", () => {
 
 	describe("lifecycle", () => {
 		it("runs a timer while the game is running", () => {
-			game.startGame();
+			startPlaying();
 
 			expect(game.state).toBe(STATUS.running);
 			expect(vi.getTimerCount()).toBe(1);
@@ -69,14 +77,14 @@ describe("GameController", () => {
 		});
 
 		it("does not create a second timer when started twice", () => {
-			game.startGame();
-			game.startGame();
+			startPlaying();
+			startPlaying();
 
 			expect(vi.getTimerCount()).toBe(1);
 		});
 
 		it("clears the timer when paused", () => {
-			game.startGame();
+			startPlaying();
 			game.pauseGame();
 
 			expect(game.state).toBe(STATUS.paused);
@@ -84,7 +92,7 @@ describe("GameController", () => {
 		});
 
 		it("resumes with a single timer even if resumed twice", () => {
-			game.startGame();
+			startPlaying();
 			game.pauseGame();
 			game.resumeGame();
 			game.resumeGame();
@@ -103,7 +111,7 @@ describe("GameController", () => {
 		});
 
 		it("clears the timer and the moles when stopped", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 			game.stopGame();
 
@@ -113,18 +121,18 @@ describe("GameController", () => {
 		});
 
 		it("clears the timer when the host disconnects", () => {
-			game.startGame();
+			startPlaying();
 			game.hostDisconnected();
 
 			expect(vi.getTimerCount()).toBe(0);
 		});
 
 		it("shows a mole on the first tick of a new game after a stop", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks(5);
 			game.stopGame();
 
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 
 			expect(game.moles.size).toBe(1);
@@ -133,7 +141,7 @@ describe("GameController", () => {
 
 	describe("moles", () => {
 		it("shows a mole on the first tick", () => {
-			game.startGame();
+			startPlaying();
 
 			advanceTicks();
 
@@ -142,7 +150,7 @@ describe("GameController", () => {
 
 		it("uses the random function to pick among the free cells", () => {
 			random.mockReturnValue(LAST_FREE_CELL);
-			game.startGame();
+			startPlaying();
 
 			advanceTicks();
 
@@ -150,7 +158,7 @@ describe("GameController", () => {
 		});
 
 		it("does not move the moles while paused", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 			game.pauseGame();
 
@@ -160,7 +168,7 @@ describe("GameController", () => {
 		});
 
 		it("replaces the mole when its lifetime is over", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 
 			advanceTicks(game.moleLifetimeTicks - 1);
@@ -171,7 +179,7 @@ describe("GameController", () => {
 		});
 
 		it("never shows the next mole where the previous one was hit", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 			game.hit(0);
 
@@ -185,7 +193,7 @@ describe("GameController", () => {
 
 	describe("hits", () => {
 		beforeEach(() => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 			host.requestUpdate.mockClear();
 		});
@@ -287,7 +295,7 @@ describe("GameController", () => {
 
 	describe("score", () => {
 		beforeEach(() => {
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 		});
 
@@ -314,7 +322,7 @@ describe("GameController", () => {
 		it("resets the score when a new game starts", () => {
 			game.hit(0);
 			game.stopGame();
-			game.startGame();
+			startPlaying();
 
 			expect(game.score).toBe(0);
 		});
@@ -324,7 +332,7 @@ describe("GameController", () => {
 		const gameTicks = TIME_MODES.time30 * TICKS_PER_SECOND;
 
 		it("counts down the remaining seconds", () => {
-			game.startGame();
+			startPlaying();
 			expect(game.remainingSeconds).toBe(TIME_MODES.time30);
 
 			advanceTicks(TICKS_PER_SECOND);
@@ -332,7 +340,7 @@ describe("GameController", () => {
 		});
 
 		it("finishes when the time is over", () => {
-			game.startGame();
+			startPlaying();
 
 			advanceTicks(gameTicks - 1);
 			expect(game.state).toBe(STATUS.running);
@@ -345,10 +353,10 @@ describe("GameController", () => {
 		});
 
 		it("can start a new game after finishing", () => {
-			game.startGame();
+			startPlaying();
 			advanceTicks(gameTicks);
 
-			game.startGame();
+			startPlaying();
 
 			expect(game.state).toBe(STATUS.running);
 			expect(game.remainingSeconds).toBe(TIME_MODES.time30);
@@ -358,7 +366,7 @@ describe("GameController", () => {
 	describe("lives mode", () => {
 		beforeEach(() => {
 			game.changeGameMode(GAME_MODES.lives);
-			game.startGame();
+			startPlaying();
 			advanceTicks();
 		});
 
@@ -397,12 +405,64 @@ describe("GameController", () => {
 		});
 	});
 
+	describe("countdown", () => {
+		const countdownTicks = COUNTDOWN_SECONDS * TICKS_PER_SECOND;
+
+		it("counts down before the game starts", () => {
+			game.startGame();
+
+			expect(game.state).toBe(STATUS.countdown);
+			expect(game.countdownSeconds).toBe(COUNTDOWN_SECONDS);
+
+			advanceTicks(TICKS_PER_SECOND);
+			expect(game.countdownSeconds).toBe(COUNTDOWN_SECONDS - 1);
+		});
+
+		it("shows no moles until the countdown is over", () => {
+			game.startGame();
+
+			advanceTicks(countdownTicks - 1);
+			expect(game.state).toBe(STATUS.countdown);
+			expect(game.moles.size).toBe(0);
+
+			advanceTicks();
+			expect(game.state).toBe(STATUS.running);
+
+			advanceTicks();
+			expect(moleCells()).toEqual([0]);
+		});
+
+		it("does not spend game time during the countdown", () => {
+			game.startGame();
+			advanceTicks(countdownTicks);
+
+			expect(game.remainingSeconds).toBe(TIME_MODES.time30);
+		});
+
+		it("ignores pauses and settings during the countdown", () => {
+			game.startGame();
+			game.pauseGame();
+			game.changeDifficulty(DIFFICULTY.hard);
+
+			expect(game.state).toBe(STATUS.countdown);
+			expect(game.difficulty).toBe(DIFFICULTY.easy);
+		});
+
+		it("can be stopped during the countdown", () => {
+			game.startGame();
+			game.stopGame();
+
+			expect(game.state).toBe(STATUS.idle);
+			expect(vi.getTimerCount()).toBe(0);
+		});
+	});
+
 	describe("time limit and lives", () => {
 		it("uses the chosen time limit", () => {
 			game.changeTimeLimit(TIME_MODES.time60);
 			expect(game.remainingSeconds).toBe(TIME_MODES.time60);
 
-			game.startGame();
+			startPlaying();
 			advanceTicks(TIME_MODES.time60 * TICKS_PER_SECOND - 1);
 			expect(game.state).toBe(STATUS.running);
 
@@ -415,7 +475,7 @@ describe("GameController", () => {
 			game.changeMaxLives(LIVES_MODES.lives5);
 			expect(game.remainingLives).toBe(LIVES_MODES.lives5);
 
-			game.startGame();
+			startPlaying();
 			advanceTicks(1 + LIVES_MODES.lives5 * game.moleLifetimeTicks);
 
 			expect(game.remainingLives).toBe(0);
@@ -423,7 +483,7 @@ describe("GameController", () => {
 		});
 
 		it("ignores time limit and lives changes while the game is running", () => {
-			game.startGame();
+			startPlaying();
 			game.changeTimeLimit(TIME_MODES.time90);
 			game.changeMaxLives(LIVES_MODES.lives10);
 
@@ -434,14 +494,14 @@ describe("GameController", () => {
 
 	describe("settings while playing", () => {
 		it("ignores difficulty changes while the game is running", () => {
-			game.startGame();
+			startPlaying();
 			game.changeDifficulty(DIFFICULTY.hard);
 
 			expect(game.difficulty).toBe(DIFFICULTY.easy);
 		});
 
 		it("ignores mode changes while the game is paused", () => {
-			game.startGame();
+			startPlaying();
 			game.pauseGame();
 			game.changeGameMode(GAME_MODES.lives);
 

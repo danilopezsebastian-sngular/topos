@@ -1,5 +1,6 @@
 export const STATUS = {
 	idle: "idle",
+	countdown: "countdown",
 	running: "running",
 	paused: "paused",
 	finished: "finished",

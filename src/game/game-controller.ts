@@ -14,6 +14,7 @@ import { STATUS, type StatusType } from "#src/game/status.ts";
 
 export const TICK_MS = 50;
 const TICKS_PER_SECOND = 1000 / TICK_MS;
+export const COUNTDOWN_SECONDS = 3;
 // DEBUG: the game is too fast, so we slow it down to 1000ms per tick
 // const TICK_MS = 1000;
 
@@ -40,6 +41,7 @@ export class GameController implements ReactiveController {
 	#timeLimit: TimeModeType = TIME_MODES.time30;
 	#maxLives: LivesModeType = LIVES_MODES.lives3;
 	#score: number = 0;
+	#countdownTicksLeft: number = 0;
 	#endsAt: UntilTick = this.#timeLimit * TICKS_PER_SECOND;
 	#remainingLives: number = this.#maxLives;
 
@@ -108,8 +110,16 @@ export class GameController implements ReactiveController {
 		return this.#remainingLives;
 	}
 
+	get countdownSeconds() {
+		return Math.ceil(this.#countdownTicksLeft / TICKS_PER_SECOND);
+	}
+
 	get #isPlaying() {
-		return this.#state === STATUS.running || this.#state === STATUS.paused;
+		return (
+			this.#state === STATUS.countdown ||
+			this.#state === STATUS.running ||
+			this.#state === STATUS.paused
+		);
 	}
 
 	changeDifficulty(newDifficulty: DifficultyType) {
@@ -131,7 +141,8 @@ export class GameController implements ReactiveController {
 		this.#lastHit = null;
 		this.#lastMoleIndex = null;
 		this.#moles = new Map();
-		this.#state = STATUS.running;
+		this.#state = STATUS.countdown;
+		this.#countdownTicksLeft = COUNTDOWN_SECONDS * TICKS_PER_SECOND;
 		this.#score = 0;
 
 		this.#tickTimer = setInterval(() => this.#tick(), TICK_MS);
@@ -241,6 +252,11 @@ export class GameController implements ReactiveController {
 	}
 
 	#tick() {
+		if (this.#state === STATUS.countdown) {
+			this.#tickCountdown();
+			return;
+		}
+
 		this.#tickCounter++;
 
 		const molesCreated = this.#createMole();
@@ -261,6 +277,16 @@ export class GameController implements ReactiveController {
 			(this.#endsAt - this.#tickCounter) % TICKS_PER_SECOND === 0;
 
 		if (molesCreated || molesEscaped > 0 || hitRecovered || secondChanged) {
+			this.#host.requestUpdate();
+		}
+	}
+
+	#tickCountdown() {
+		this.#countdownTicksLeft--;
+		if (this.#countdownTicksLeft === 0) {
+			this.#state = STATUS.running;
+		}
+		if (this.#countdownTicksLeft % TICKS_PER_SECOND === 0) {
 			this.#host.requestUpdate();
 		}
 	}

@@ -25,6 +25,12 @@ export class LamGame extends LitElement {
 		:host {
 			display: block;
 		}
+
+		.countdown {
+			font-size: 3rem;
+			font-weight: bold;
+			margin: 0;
+		}
 	`;
 
 	@consume({ context: globalStateContext, subscribe: true })
@@ -42,6 +48,12 @@ export class LamGame extends LitElement {
 				STATUS.idle,
 				() =>
 					html`<button @click=${() => this.game.startGame()}>START!</button>`,
+			],
+			[
+				STATUS.countdown,
+				() =>
+					html`<p class="countdown">${this.game.countdownSeconds}</p>
+						<button @click=${() => this.game.stopGame()}>STOP</button>`,
 			],
 			[
 				STATUS.running,
@@ -66,7 +78,9 @@ export class LamGame extends LitElement {
 
 	render() {
 		const isPlaying =
-			this.game.state === STATUS.running || this.game.state === STATUS.paused;
+			this.game.state === STATUS.countdown ||
+			this.game.state === STATUS.running ||
+			this.game.state === STATUS.paused;
 
 		return html`<h1>Game</h1>
 			<p>Player: ${this.globalState?.playerName}</p>
