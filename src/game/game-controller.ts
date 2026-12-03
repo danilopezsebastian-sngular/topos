@@ -15,8 +15,6 @@ import { STATUS, type StatusType } from "#src/game/status.ts";
 export const TICK_MS = 50;
 const TICKS_PER_SECOND = 1000 / TICK_MS;
 export const COUNTDOWN_SECONDS = 3;
-// DEBUG: the game is too fast, so we slow it down to 1000ms per tick
-// const TICK_MS = 1000;
 
 type CellIndex = number;
 type UntilTick = number;
